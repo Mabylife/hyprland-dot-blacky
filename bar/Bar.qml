@@ -156,12 +156,17 @@ PanelWindow {
             // tray：app 的圖示（照 Caelestia），在狀態圖示上面，中間隔一條短線。滑過圖示會滑出它的選單
             Pile {
                 id: tray
-                visible: SystemTray.items.values.length > 0
+                // 藏掉 Theme.state.trayHidden 裡的 app（nm-applet、blueman-applet：和 bar 的 Wi-Fi、藍牙重複）
+                readonly property var shown: SystemTray.items.values.filter(i => {
+                    const key = `${i.id} ${i.title}`.toLowerCase();
+                    return !Theme.state.trayHidden.some(h => key.includes(h.toLowerCase()));
+                })
+                visible: shown.length > 0
                 x: root.vert ? (parent.width - width) / 2 : status.x - width - 34
                 y: root.vert ? status.y - height - 22 : (parent.height - height) / 2
                 spacing: 0
                 Repeater {
-                    model: SystemTray.items
+                    model: tray.shown
                     TrayIcon {
                         id: ti
                         required property SystemTrayItem modelData

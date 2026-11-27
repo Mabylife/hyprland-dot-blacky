@@ -85,6 +85,9 @@ Singleton {
             property int briSteps: 20
             property int unread: 0
             property bool trayTint: true                    // tray 圖示染成單色（false：保留 app 原本的顏色）
+            // 不顯示在 tray 的 app（id 或標題含這些字，不分大小寫）。nm-applet、blueman-applet 照常在背景當密碼／配對代理，
+            // 但功能和 bar 的 Wi-Fi、藍牙圖示重複，所以只藏圖示
+            property var trayHidden: ["nm-applet", "nm_applet", "blueman"]
         }
     }
     readonly property alias state: st
