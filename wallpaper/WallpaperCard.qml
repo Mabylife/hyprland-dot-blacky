@@ -122,7 +122,7 @@ Item {
             elide: Text.ElideMiddle
             horizontalAlignment: Text.AlignHCenter
             textFormat: Text.PlainText
-            text: root.filename
+            text: root.filename.replace(/\.[^.]+$/, "") // 副檔名對選桌布沒幫助，不顯示
             font { family: Theme.ui; pixelSize: 13 }
             color: root.isSelected ? Theme.fg : Theme.grey
         }

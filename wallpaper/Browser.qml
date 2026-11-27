@@ -144,7 +144,7 @@ Item {
         disableProc.srcPath = e.path;
         disableProc.command = ["sh", "-c", 'mkdir -p "$1" || exit 1; b=$(basename "$2"); d="$1/$b"; n=2; while [ -e "$d" ]; do d="$1/${b%.*}-$n.${b##*.}"; n=$((n+1)); done; mv "$2" "$d" && printf %s "$d"', "_", disabledDir, e.path];
         disableProc.running = true;
-        showToast("disabled · " + e.name);
+        showToast("disabled · " + e.name.replace(/\.[^.]+$/, ""));
     }
 
     function undoDisable() {
@@ -154,7 +154,7 @@ Item {
         // 搬回來之後靠目錄監看把卡片放回清單
         undoProc.command = ["mv", last.to, last.from];
         undoProc.running = true;
-        showToast("restored · " + last.name);
+        showToast("restored · " + last.name.replace(/\.[^.]+$/, ""));
     }
 
     function showToast(msg) { hud.toast = msg; toastTimer.restart(); }

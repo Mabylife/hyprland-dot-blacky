@@ -5,7 +5,7 @@ import qs.components
 
 // 月曆：點 bar 的時鐘打開（照 glyph 的 cal/Cal，只取月曆，不要專注計時）。
 // 視窗骨架、位置、動畫和其他懸浮選單一樣（components/Popout.qml），卡片中心對齊時鐘。
-// 7×6 方格、週一開頭（照 glyph），今天是實心圓；左右鍵、箭頭按鈕或滾輪換月，點月份回到這個月；Esc 收起
+// 7×6 方格、一週從哪天開始跟系統 locale（和 iOS／macOS 一樣；en_US、zh_TW 都是週日），今天是實心圓；左右鍵、箭頭按鈕或滾輪換月，點月份回到這個月；Esc 收起
 Popout {
     id: root
 
@@ -22,7 +22,8 @@ Popout {
     SystemClock { id: clock; precision: SystemClock.Hours }
     readonly property var en: Qt.locale("en_US")
     readonly property var month: new Date(clock.date.getFullYear(), clock.date.getMonth() + shift, 1)
-    readonly property int lead: (month.getDay() + 6) % 7 // 週一之前要補幾天上個月
+    readonly property int first: Qt.locale().firstDayOfWeek // 0＝週日（QML 的 Locale 和 JS 的 getDay 一樣從週日算）
+    readonly property int lead: (month.getDay() - first + 7) % 7 // 第一天之前要補幾天上個月
 
     Item {
         anchors.fill: parent
@@ -71,14 +72,14 @@ Popout {
             columns: 7
             readonly property real cell: width / 7
             Repeater {
-                model: ["M", "T", "W", "T", "F", "S", "S"]
+                model: 7
                 Caption {
-                    required property string modelData
+                    required property int index
                     width: grid.cell
                     height: 28
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
-                    text: modelData
+                    text: root.en.dayName((root.first + index) % 7, Locale.NarrowFormat)
                     px: 11
                 }
             }
@@ -98,7 +99,7 @@ Popout {
                         text: day.d.getDate()
                         font { family: Theme.mono; pixelSize: 14; weight: day.today ? Font.Bold : Font.Normal }
                         // 今天反白；其他月份的日子很淡；週末次要色
-                        color: day.today ? Theme.ink : !day.own ? Theme.mute : day.index % 7 > 4 ? Theme.grey : Theme.fg
+                        color: day.today ? Theme.ink : !day.own ? Theme.mute : day.d.getDay() % 6 === 0 ? Theme.grey : Theme.fg
                         opacity: day.own || day.today ? 1 : 0.6
                     }
                 }
