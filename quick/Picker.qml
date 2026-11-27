@@ -4,6 +4,7 @@ import Quickshell.Bluetooth
 import Quickshell.Networking
 import qs
 import qs.components
+import qs.services
 
 // Wi-Fi／藍牙清單（控制中心膠囊、bar 的選單共用）。網路：點了連線／中斷，沒存過的加密網路會出現密碼欄。
 // 裝置：已配對的點了連線／中斷，沒配對的點了配對。只有清單開著時才掃描
@@ -49,7 +50,11 @@ Rectangle {
         if (ask && visible) fl.contentY = Math.max(0, fl.contentHeight - fl.height);
     }
 
-    Binding { when: root.kind === "wifi" && root.on; target: root.wifi; property: "scannerEnabled"; value: true }
+    // 掃描開關統一交給 WifiScan（不要在這裡直接 Binding scannerEnabled，見 services/WifiScan.qml）
+    readonly property bool wantsScan: kind === "wifi" && on
+    onWantsScanChanged: WifiScan.hold(root, wantsScan)
+    Component.onCompleted: if (wantsScan) WifiScan.hold(root, true)
+    Component.onDestruction: WifiScan.hold(root, false)
     // 藍牙搜尋：控制中心裡開著清單就自動搜尋；bar 的藍牙選單有自己的「Discovering」開關（autoDiscover: false）
     property bool autoDiscover: true
     Binding { when: root.autoDiscover && root.kind === "bt" && root.on; target: root.bt; property: "discovering"; value: true }
