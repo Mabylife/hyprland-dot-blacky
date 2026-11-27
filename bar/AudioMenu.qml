@@ -6,9 +6,9 @@ import qs
 import qs.components
 
 // bar 聲音圖示的懸浮選單。內容照 Caelestia 設定裡的 Audio 頁（它 bar 上滑過聲音沒有東西，設定頁才有）：
-// 輸出：音量、靜音、裝置清單（點了切換預設輸出）；輸入：同上；各 app 的音量。最下面開 pavucontrol。
+// 輸出：音量、靜音、裝置清單（點了切換預設輸出）；輸入：同上；各 app 的音量。
 // 外觀和 Wi-Fi／藍牙選單同一套：標題列（圖示、名稱、目前裝置、開關＝靜音）、
-// 每段一張卡片（和 Wi-Fi 清單同款：外框 28、內距 12、標題離上左 18）、裝置列是圓角方形圖示＋名稱，最下面設定鈕。
+// 每段一張卡片（和 Wi-Fi 清單同款：外框 28、內距 12、標題離上左 18）、裝置列是圓角方形圖示＋名稱。
 // 位置與動畫和其他 bar 選單一樣
 PanelWindow {
     id: root
@@ -72,7 +72,7 @@ PanelWindow {
         Behavior on y { enabled: root.settled; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
         Behavior on height { enabled: root.settled; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
         clip: true
-        radius: 20 + Theme.popPad // 同心：左下設定按鈕（圓角 20）＋ 內距 20（同 Wi-Fi／藍牙選單）
+        radius: 28 + Theme.popPad // 同心：最下面的卡片（圓角 28）＋ 內距 20（同 Wi-Fi／藍牙選單）
         color: Theme.s1
         border { width: 1; color: Theme.s2 }
         opacity: root.t
@@ -174,22 +174,6 @@ PanelWindow {
                     }
                 }
 
-                // ---- 設定（同 Wi-Fi／藍牙選單） ----
-                Rectangle {
-                    width: setRow.width + 32
-                    height: 40
-                    radius: 20
-                    color: Theme.sec
-                    Row {
-                        id: setRow
-                        anchors.centerIn: parent
-                        spacing: 8
-                        Icon { anchors.verticalCenter: parent.verticalCenter; text: "\u{F0493}"; font.pixelSize: 17; color: Theme.onSec }
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: "Sound settings"; font { family: Theme.ui; pixelSize: 14 } color: Theme.onSec }
-                    }
-                    TapHandler { onTapped: { root.touched(); Quickshell.execDetached(["pavucontrol"]); root.open = false; } }
-                    StateLayer { tint: Theme.onSec }
-                }
             }
         }
     }
@@ -218,7 +202,9 @@ PanelWindow {
         }
     }
 
-    // 音量列：左邊靜音鈕（圓角方形 44，同裝置圖示），右邊滑桿（同心：列圓角 16）。滾輪也能調
+    // 音量列：和控制中心的滑桿同一個設計——膠囊滑軌、填滿的部分是實心膠囊、圖示在膠囊裡、空的部分一條細線、
+    // 數字只在滑過／拖曳時出現。間距照裝置列：列高 56、膠囊高 44、左右各離 6（和下面裝置圖示左緣對齊）。
+    // 點圖示那一格＝靜音開關，其他地方點或拖＝調音量；滾輪也能調
     component VolRow: Item {
         id: vr
         property var node
@@ -229,47 +215,58 @@ PanelWindow {
         height: 56
 
         Rectangle {
-            id: mute
+            id: track
             x: 6
             anchors.verticalCenter: parent.verticalCenter
-            width: 44; height: 44; radius: root.iconR
-            color: vr.muted ? Theme.s3 : Theme.fg
-            Behavior on color { ColorAnimation { duration: Theme.t } }
-            Icon { anchors.centerIn: parent; text: vr.icon; font.pixelSize: 19; color: vr.muted ? Theme.grey : Theme.ink }
-            TapHandler { onTapped: { root.touched(); if (vr.node?.audio) vr.node.audio.muted = !vr.node.audio.muted; } }
-            StateLayer { tint: vr.muted ? Theme.fg : Theme.ink }
-        }
-        Rectangle {
-            id: track
-            anchors { left: mute.right; leftMargin: 10; right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
+            width: parent.width - 12
             height: 44
-            radius: root.iconR
+            radius: height / 2
             color: Theme.s3
-            readonly property real shown: area.pressed ? area.v : Math.min(1, vr.vol)
+            readonly property real shown: area.pressed && !area.onIcon ? area.v : Math.min(1, vr.vol)
             Rectangle {
-                width: Math.max(root.iconR * 2, parent.width * track.shown)
+                x: track.height / 2
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - track.height
+                height: 2; radius: 1
+                color: Theme.mute
+                opacity: 0.6
+            }
+            Rectangle {
+                width: Math.max(height, parent.width * track.shown)
                 height: parent.height
-                radius: root.iconR
+                radius: height / 2
                 color: vr.muted ? Theme.mute : Theme.fg
                 Behavior on color { ColorAnimation { duration: Theme.t } }
+                Icon { x: 14; anchors.verticalCenter: parent.verticalCenter; text: vr.icon; font.pixelSize: 18; color: Theme.ink }
             }
-            Text {
-                anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
-                text: Math.round(vr.vol * 100)
-                font { family: Theme.ui; pixelSize: 12; weight: Font.Bold }
-                color: track.shown > 0.85 ? Theme.ink : Theme.grey
+            // 數字：只在滑過、拖曳時出現（同控制中心）
+            Rectangle {
+                anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                width: num.width + 14
+                height: num.height + 8
+                radius: Theme.inner(track.radius, (track.height - height) / 2) // 同心：滑軌圓角 − 上下間距
+                color: Theme.s2
+                opacity: area.pressed || st.hovered ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 150 } }
+                Lb { id: num; anchors.centerIn: parent; text: Math.round(vr.vol * 100) }
             }
-            StateLayer {}
+            StateLayer { id: st }
             MouseArea {
                 id: area
                 property real v
                 property real wacc: 0
+                property bool onIcon: false
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 preventStealing: true
                 function set(x) { v = Math.max(0, Math.min(1, x / width)); root.setVol(vr.node, v); }
-                onPressed: e => { root.touched(); set(e.x); }
-                onPositionChanged: e => set(e.x)
+                onPressed: e => {
+                    root.touched();
+                    onIcon = e.x < track.height; // 圖示那一格：靜音開關
+                    if (onIcon) { if (vr.node?.audio) vr.node.audio.muted = !vr.node.audio.muted; }
+                    else set(e.x);
+                }
+                onPositionChanged: e => { if (!onIcon) set(e.x); }
                 onWheel: e => {
                     wacc += (e.inverted ? -1 : 1) * (e.angleDelta.y || -e.angleDelta.x) / 120 * 0.05 * (e.phase === Qt.NoScrollPhase ? 1 : 0.25);
                     if (Math.abs(wacc) < 0.02) return;
@@ -306,10 +303,10 @@ PanelWindow {
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
                 text: root.label(dv.node)
-                font { family: Theme.ui; pixelSize: 15; weight: Font.DemiBold }
-                color: Theme.fg
+                font { family: Theme.ui; pixelSize: 15; weight: dv.current ? Font.Bold : Font.Normal }
+                color: dv.current ? Theme.fg : Theme.grey
             }
-            Lb { px: 10; text: dv.current ? "in use" : "switch" }
+            // 不加 in use／switch：目前的裝置已經用實心圖示＋粗體表示
         }
         HoverHandler { id: dvHov; cursorShape: dv.current ? Qt.ArrowCursor : Qt.PointingHandCursor }
         TapHandler {

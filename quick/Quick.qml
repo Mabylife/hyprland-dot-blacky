@@ -121,7 +121,7 @@ PanelWindow {
                                 on: Networking.wifiEnabled
                                 icon: on ? "\u{F05A9}" : "\u{F05AA}"
                                 name: "Wi-Fi"
-                                sub: !on ? "off" : (Networking.connectivity === NetworkConnectivity.Portal ? "sign in · " : "") + (root.net?.name ?? "no network")
+                                sub: !on ? "" : (Networking.connectivity === NetworkConnectivity.Portal ? "sign in · " : "") + (root.net?.name ?? "not connected") // 開關狀態看膠囊本身，不寫 off
                                 picked: root.pick === "wifi"
                                 onClicked: Networking.wifiEnabled = !Networking.wifiEnabled
                                 onMenu: root.pick = picked ? "" : "wifi"
@@ -130,7 +130,7 @@ PanelWindow {
                                 on: root.bt?.enabled ?? false
                                 icon: on ? "\u{F00AF}" : "\u{F00B2}"
                                 name: "Bluetooth"
-                                sub: !on ? "off" : root.btDev?.name ?? "on"
+                                sub: !on ? "" : root.btDev?.name ?? ""
                                 picked: root.pick === "bt"
                                 onClicked: if (root.bt) root.bt.enabled = !root.bt.enabled
                                 onMenu: root.pick = picked ? "" : "bt"
@@ -389,6 +389,7 @@ PanelWindow {
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
                 text: pill.sub
+                visible: text !== ""
                 font { family: Theme.mono; pixelSize: 11; letterSpacing: 0.9; capitalization: Font.AllUppercase }
                 color: pill.on ? Theme.ink : Theme.fg
                 opacity: 0.6

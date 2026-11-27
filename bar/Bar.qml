@@ -493,12 +493,7 @@ PanelWindow {
                             }
                         }
                     }
-                    Lb {
-                        readonly property int i: root.powPeek >= 0 ? root.powPeek : Math.max(0, root.profiles.findIndex(x => x.p === PowerProfiles.profile))
-                        width: parent.width
-                        elide: Text.ElideRight
-                        text: root.profiles[i]?.what ?? ""
-                    }
+                    // 不加模式說明：圖示＋名稱已經清楚
                 }
             }
         }

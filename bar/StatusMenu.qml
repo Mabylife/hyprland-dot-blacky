@@ -53,7 +53,7 @@ PanelWindow {
         Behavior on y { enabled: root.settled; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
         Behavior on height { enabled: root.settled; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
         clip: true
-        radius: 20 + Theme.popPad // 同心：左下設定按鈕（圓角 20）＋ 內距 20
+        radius: 28 + Theme.popPad // 同心：最下面的清單（圓角 28）＋ 內距 20
         color: Theme.s1
         border { width: 1; color: Theme.s2 }
         opacity: root.t
@@ -96,7 +96,7 @@ PanelWindow {
                         width: parent.width
                         elide: Text.ElideRight
                         textFormat: Text.PlainText
-                        text: !root.on ? "off"
+                        text: !root.on ? "" // 關著：開關和圖示已經表示，不寫 off
                             : root.isWifi ? (root.net?.name ?? "not connected")
                             : root.btDevs.length ? root.btDevs.map(d => d.name).join(", ") : "no devices connected"
                         font { family: Theme.ui; pixelSize: 12 }
@@ -127,12 +127,6 @@ PanelWindow {
                     font { family: Theme.ui; pixelSize: 14 }
                     color: Theme.fg
                 }
-                Text {
-                    anchors { right: dsw.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
-                    text: root.bt?.discovering ? "looking for new devices" : "off"
-                    font { family: Theme.ui; pixelSize: 12 }
-                    color: Theme.grey
-                }
                 Switch {
                     id: dsw
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -154,34 +148,6 @@ PanelWindow {
                 onPortalRequested: Quickshell.execDetached(["xdg-open", "http://neverssl.com"])
             }
 
-            // 最下面：設定（Caelestia 的 Open settings）
-            Rectangle {
-                width: setRow.width + 32
-                height: 40
-                radius: 20
-                color: Theme.sec
-                opacity: setHov.hovered ? 0.85 : 1
-                Row {
-                    id: setRow
-                    anchors.centerIn: parent
-                    spacing: 8
-                    Icon { anchors.verticalCenter: parent.verticalCenter; text: "\u{F0493}"; font.pixelSize: 17; color: Theme.onSec }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: root.isWifi ? "Network settings" : "Bluetooth settings"
-                        font { family: Theme.ui; pixelSize: 14 }
-                        color: Theme.onSec
-                    }
-                }
-                HoverHandler { id: setHov; cursorShape: Qt.PointingHandCursor }
-                TapHandler {
-                    onTapped: {
-                        root.touched();
-                        Quickshell.execDetached([root.isWifi ? "nm-connection-editor" : "blueman-manager"]);
-                        root.open = false;
-                    }
-                }
-            }
         }
     }
 

@@ -221,10 +221,13 @@ Rectangle {
                         Text { textFormat: Text.PlainText; width: parent.width; elide: Text.ElideRight; text: row.o.name || row.o.address; font { family: Theme.ui; pixelSize: 15; weight: Font.DemiBold } color: Theme.fg }
                         Lb {
                             px: 10
+                            // 只寫畫面上看不出來的：連線中、要登入、已存（Wi-Fi）、新裝置與電量（藍牙）。
+                            // 已連線看實心圖示、訊號與加密看圖示的格數與鎖頭，所以不再寫 connected、82%、wpa3
+                            visible: text !== ""
                             text: root.isWifi
-                                ? `${row.on ? (root.portal ? "sign in" : "connected") : row.busy ? "connecting" : row.o.known ? "saved" : WifiSecurityType.toString(row.o.security).toLowerCase()} · ${Math.round(row.o.signalStrength * 100)}%`
-                                : (row.o.pairing ? "pairing" : row.o.state === BluetoothDeviceState.Connecting ? "connecting" : row.o.state === BluetoothDeviceState.Disconnecting ? "disconnecting"
-                                   : row.on ? "connected" : row.o.paired ? "paired" : "pair") + (row.o.batteryAvailable ? ` · ${Math.round(row.o.battery * 100)}%` : "")
+                                ? (row.busy ? "connecting" : row.on && root.portal ? "sign in" : !row.on && row.o.known ? "saved" : "")
+                                : [row.o.pairing ? "pairing" : row.o.state === BluetoothDeviceState.Connecting ? "connecting" : row.o.state === BluetoothDeviceState.Disconnecting ? "disconnecting" : !row.o.paired ? "new" : "",
+                                   row.o.batteryAvailable ? `${Math.round(row.o.battery * 100)}%` : ""].filter(x => x).join(" · ")
                         }
                     }
                     HoverHandler { id: hov; cursorShape: Qt.PointingHandCursor }
