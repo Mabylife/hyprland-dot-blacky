@@ -163,12 +163,12 @@ PanelWindow {
                         }
                     }
 
-                    // 圓鈕：最左、最右切齊膠囊與滑桿的邊，中間平均分配
+                    // 開關鈕：四欄填滿寬度、欄距 12，邊緣和間距都和上面的膠囊一致
                     Grid {
                         id: tiles
                         width: parent.width
                         columns: 4
-                        columnSpacing: (width - 4 * 68) / 3
+                        columnSpacing: 12
                         rowSpacing: 12
                         Tile { icon: "\u{F009B}"; name: "dnd"; on: Theme.state.dnd; onClicked: Theme.state.dnd = !Theme.state.dnd }
                         Tile { icon: "\u{F0594}"; name: "night"; on: Sys.night; onClicked: Sys.toggleNight() }
@@ -439,13 +439,13 @@ PanelWindow {
         property string icon
         property string name
         signal clicked
-        width: 68 // 和圓鈕同寬，讓 Grid 能把最左最右切齊兩邊
+        // 按鈕填滿欄寬（iOS／Android 快速設定的做法）：四欄、欄距 12，和上面兩顆膠囊同一套形狀與間距
+        width: (col.width - 3 * 12) / 4
         spacing: 8
         Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: 68
-            height: 68
-            radius: 34
+            width: parent.width
+            height: 56
+            radius: height / 2
             color: tile.on ? Theme.fg : Theme.s2
             Behavior on color { ColorAnimation { duration: Theme.t } }
             Icon { anchors.centerIn: parent; text: tile.icon; font.pixelSize: 24; color: tile.on ? Theme.ink : Theme.fg }
