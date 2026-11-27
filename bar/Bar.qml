@@ -101,7 +101,7 @@ PanelWindow {
                         width: root.vert ? 10 : len
                         height: root.vert ? len : 10
                         radius: 5
-                        color: on ? Theme.fg : occ ? Theme.grey : "transparent"
+                        color: on ? Theme.fg : occ ? Theme.grey : Theme.clear(Theme.grey)
                         border { width: on || occ ? 0 : 1.5; color: Theme.mute }
                         opacity: on || occ ? 1 : 0.5
                         Behavior on len { NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }

@@ -123,7 +123,7 @@ PanelWindow {
                         visible: !row.e.isSeparator
                         anchors.fill: parent
                         radius: height / 2
-                        color: rowHov.hovered && row.e.enabled ? Theme.s2 : "transparent"
+                        color: rowHov.hovered && row.e.enabled ? Theme.s2 : Theme.clear(Theme.s2)
                         Behavior on color { ColorAnimation { duration: 120 } }
 
                         // 左欄：勾選、單選或項目圖示
@@ -141,7 +141,7 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 width: 16; height: 16
                                 radius: row.e.buttonType === QsMenuButtonType.RadioButton ? 8 : 5
-                                color: lead.on ? Theme.accent : "transparent"
+                                color: lead.on ? Theme.accent : Theme.clear(Theme.accent)
                                 border { width: lead.on ? 0 : 1.5; color: Theme.mute }
                                 Icon {
                                     anchors.centerIn: parent

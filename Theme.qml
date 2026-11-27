@@ -40,6 +40,9 @@ Singleton {
     readonly property color red: c("error", "#ffb4ab")
     readonly property color glow: c("primary", "#e1c46d")
     // accent 當背景時上面的字色（matugen 的 on_primary）
+    // 顏色漸變的「透明」：同一個顏色、透明度 0。不要用 "transparent"（= 透明的黑色 #00000000），
+    // 它和別的顏色之間做 ColorAnimation 時，中間幾格會是半透明的深色，看起來像閃一下黑
+    function clear(col) { return Qt.alpha(col, 0); }
     function on(col) { return Qt.colorEqual(col, accent) ? c("on_primary", "#3d2f00") : ink; }
 
     // ---- 字型：和 waybar 一樣 ----

@@ -191,7 +191,7 @@ PanelWindow {
         property bool on
         signal toggled
         width: 52; height: 30; radius: 15
-        color: on ? Theme.accent : "transparent"
+        color: on ? Theme.accent : Theme.clear(Theme.accent)
         border { width: on ? 0 : 1.5; color: Theme.mute }
         Behavior on color { ColorAnimation { duration: Theme.t } }
         Rectangle {

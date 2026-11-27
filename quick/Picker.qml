@@ -177,7 +177,7 @@ Rectangle {
                     width: list.width
                     height: 56
                     radius: root.rowR
-                    color: hov.hovered ? Theme.s3 : "transparent"
+                    color: hov.hovered ? Theme.s3 : Theme.clear(Theme.s3)
 
                     Rectangle {
                         id: ic

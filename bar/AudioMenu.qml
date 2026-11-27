@@ -289,7 +289,7 @@ PanelWindow {
         width: parent ? parent.width : 0
         height: 56
         radius: root.rowR
-        color: dvHov.hovered && !current ? Theme.s3 : "transparent"
+        color: dvHov.hovered && !current ? Theme.s3 : Theme.clear(Theme.s3)
         Behavior on color { ColorAnimation { duration: 120 } }
         Rectangle {
             id: ic
@@ -327,7 +327,7 @@ PanelWindow {
         property bool on
         signal toggled
         width: 52; height: 30; radius: 15
-        color: on ? Theme.accent : "transparent"
+        color: on ? Theme.accent : Theme.clear(Theme.accent)
         border { width: on ? 0 : 1.5; color: Theme.mute }
         Behavior on color { ColorAnimation { duration: Theme.t } }
         Rectangle {
