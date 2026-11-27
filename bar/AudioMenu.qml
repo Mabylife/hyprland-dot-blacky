@@ -59,13 +59,13 @@ PanelWindow {
         id: card
         width: 380
         // 太高就捲動，不超出螢幕
-        readonly property real want: Math.min(body.height + 36, root.height - 28)
+        readonly property real want: Math.min(body.height + 2 * Theme.popPad + Theme.textTop, root.height - 28)
         height: want
         y: Math.max(14, Math.min(root.anchorY - want / 2, root.height - want - 14))
         Behavior on y { enabled: root.settled; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
         Behavior on height { enabled: root.settled; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
         clip: true
-        radius: 20 + 18 // 同心：左下設定按鈕（圓角 20）＋ 內距 18
+        radius: 20 + Theme.popPad // 同心：左下設定按鈕（圓角 20）＋ 內距 20
         color: Theme.s1
         border { width: 1; color: Theme.s2 }
         opacity: root.t
@@ -74,7 +74,8 @@ PanelWindow {
 
         Flickable {
             anchors.fill: parent
-            anchors.margins: 18
+            anchors.margins: Theme.popPad
+            anchors.topMargin: Theme.popPad + Theme.textTop // 最上面是「output」文字標題
             contentHeight: body.height
             clip: true
             boundsBehavior: Flickable.StopAtBounds

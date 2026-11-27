@@ -84,8 +84,8 @@ Rectangle {
 
     // потолок задаёт Quick: выше — список листается, а не выталкивает панель за экран
     property real max: Infinity
-    // 同心圓角由外往內：外框 28、內距 10 → 每一列 18 → 列裡的圖示（離列邊 6）12，圖示是圓角方形
-    readonly property real pad: 10
+    // 同心圓角由外往內：外框 28、內距 12 → 每一列 16 → 列裡的圖示（離列邊 6）10，圖示是圓角方形
+    readonly property real pad: 12
     readonly property real rowR: Theme.inner(radius, pad)
     readonly property real iconR: Theme.inner(rowR, 6)
     height: Math.max(0, Math.min(list.height + 2 * pad, max))
@@ -107,8 +107,8 @@ Rectangle {
             width: fl.width
             spacing: 4
 
-            // 標題：和內容共用同一組內距——文字離外框上緣、左緣都是 16（= 內距 10 ＋ 列裡圖示的 6），
-            // 和圖示左緣對齊；標題到第一列圖示也是 16（下面留 6 ＋ 欄距 4 ＋ 列裡 6）
+            // 標題：和內容共用同一組內距——文字離外框上緣、左緣都是 18（= 內距 12 ＋ 列裡圖示的 6），
+            // 和圖示左緣對齊；標題到第一列圖示是 16（下面留 6 ＋ 欄距 4 ＋ 列裡 6）
             Item {
                 width: parent.width
                 height: hdr.implicitHeight + 12

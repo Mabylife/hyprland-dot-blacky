@@ -76,9 +76,9 @@ PanelWindow {
                 id: panel
                 anchors { right: parent.right; rightMargin: 14 - 24 * (1 - root.t); bottom: parent.bottom; bottomMargin: 14 }
                 width: 470
-                height: col.height + 44
+                height: col.height + 2 * Theme.panelPad
                 opacity: root.t
-                radius: Theme.panelR // 同心：面板 48 − 內距 22 = 卡片 26
+                radius: Theme.panelR // 同心：面板 48 − 內距 24 = 卡片 24
                 color: Theme.s1
                 border { width: 1; color: Theme.s2 }
                 focus: true
@@ -181,7 +181,7 @@ PanelWindow {
                         visible: !!Media.player
                         width: parent.width
                         height: 86
-                        radius: Theme.cardR // 面板裡的卡片；封面圓角自動 = 26 − 12 = 14
+                        radius: Theme.cardR // 面板裡的卡片；封面圓角自動 = 24 − 12 = 12
                         color: Theme.s2
 
                         // 模糊封面背景（照 Caelestia / iOS 的播放卡片），上面疊一層卡片色讓字看得清楚
@@ -283,7 +283,7 @@ PanelWindow {
                                 y: 16
                                 width: 42
                                 height: 42
-                                radius: Theme.inner(Theme.cardR, 16) // 貼卡片左上角：26 − 16 = 10（圓角方形，像 iOS 通知的 app 圖示）
+                                radius: Theme.inner(Theme.cardR, 16) // 貼卡片左上角：24 − 16 = 8（圓角方形，像 iOS 通知的 app 圖示）
                                 color: Theme.s3
                                 Icon { anchors.centerIn: parent; text: "\u{F009A}"; visible: !nicon.visible }
                                 Image {

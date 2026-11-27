@@ -54,7 +54,11 @@ Singleton {
     // 同心圓角：貼在容器角落的元件，圓角 = 容器圓角 − 內距（反過來：容器 = 角落元件 + 內距）
     function inner(outer, pad) { return Math.max(0, outer - pad); }
     readonly property real panelR: 48   // 控制中心面板
-    readonly property real panelPad: 22
+    readonly property real panelPad: 24
+    // 間距（參考 Material 3／iOS 彈出面板）：彈出選單四邊 20；最上面是文字標題時上方再多 4，
+    // 因為文字比圖示、按鈕輕，同樣距離看起來比較擠
+    readonly property real popPad: 20
+    readonly property real textTop: 4
     readonly property real cardR: inner(panelR, panelPad) // 面板裡的卡片（通知、播放器）＝ 26
     readonly property int t: 280
     readonly property var glide: [0.25, 1, 0.5, 1, 1, 1] // ease-out-quart

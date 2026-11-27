@@ -58,14 +58,15 @@ PanelWindow {
     Rectangle {
         id: card
         width: 280
-        readonly property real want: body.height + 20
+        readonly property real want: body.height + 2 * pad
+        readonly property real pad: 12
         height: want
         // 中心對齊圖示；超出螢幕就收回來
         y: Math.max(14, Math.min(root.anchorY - want / 2, root.height - want - 14))
         Behavior on y { enabled: root.settled; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
         Behavior on height { enabled: root.settled; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
         clip: true
-        radius: 20 + 10 // 同心：最上／最下一列（膠囊，圓角 20）＋ 內距 10
+        radius: 20 + pad // 同心：最上／最下一列（膠囊，圓角 20）＋ 內距 12
         color: Theme.s1
         border { width: 1; color: Theme.s2 }
         opacity: root.t
@@ -74,9 +75,9 @@ PanelWindow {
 
         Column {
             id: body
-            x: 10
-            y: 10
-            width: parent.width - 20
+            x: card.pad
+            y: card.pad
+            width: parent.width - 2 * card.pad
 
             // 換層（進子選單、Back）：新的一層從 0.92 縮放淡入（Caelestia 的 StackView 動畫）
             transformOrigin: Item.Top

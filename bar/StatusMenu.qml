@@ -47,13 +47,13 @@ PanelWindow {
     Rectangle {
         id: card
         width: 360
-        readonly property real want: body.height + 36
+        readonly property real want: body.height + 2 * Theme.popPad
         height: want
         y: Math.max(14, Math.min(root.anchorY - want / 2, root.height - want - 14))
         Behavior on y { enabled: root.settled; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
         Behavior on height { enabled: root.settled; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
         clip: true
-        radius: 20 + 18 // 同心：左下設定按鈕（圓角 20）＋ 內距 18
+        radius: 20 + Theme.popPad // 同心：左下設定按鈕（圓角 20）＋ 內距 20
         color: Theme.s1
         border { width: 1; color: Theme.s2 }
         opacity: root.t
@@ -63,9 +63,9 @@ PanelWindow {
 
         Column {
             id: body
-            x: 18
-            y: 18
-            width: parent.width - 36
+            x: Theme.popPad
+            y: Theme.popPad
+            width: parent.width - 2 * Theme.popPad
             spacing: 14
 
             // 標題列：圖示、名稱、目前連著誰；右邊開關（Caelestia 的 Enabled toggle）
