@@ -240,9 +240,25 @@ def renew(path):
 MODEL = "birefnet-dynamic"
 
 
+_key_memo = {}
+
+
 def _key(img):
+    """快取鍵 = 檔案內容的雜湊 + 模型。
+
+    blacky：原版用「路徑|大小|修改時間」，檔案只要被 touch、重壓成一樣的內容、改名或搬走，
+    就被當成新桌布重新去背（桌布抽屜每次打開都卡在 Cutting out characters 一張）。
+    內容雜湊只在圖真的變了才變。60 張約 100 MB，讀一遍 0.1~0.2 s；同一次執行內記住結果。"""
     st = os.stat(img)
-    return hashlib.sha1(f"{os.path.realpath(img)}|{st.st_size}|{int(st.st_mtime)}|{MODEL}".encode()).hexdigest()[:16]
+    memo = (os.path.realpath(img), st.st_size, st.st_mtime_ns)
+    if memo not in _key_memo:
+        h = hashlib.sha1()
+        with open(img, "rb") as f:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                h.update(chunk)
+        h.update(f"|{MODEL}".encode())
+        _key_memo[memo] = h.hexdigest()[:16]
+    return _key_memo[memo]
 
 
 _session = None
