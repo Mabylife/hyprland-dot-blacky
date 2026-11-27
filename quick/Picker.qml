@@ -84,16 +84,20 @@ Rectangle {
 
     // потолок задаёт Quick: выше — список листается, а не выталкивает панель за экран
     property real max: Infinity
-    height: Math.max(0, Math.min(list.height + 32, max))
-    radius: 28 + 16 // 同心：最上／最下一列（膠囊，圓角 28）＋ 內距 16
+    // 同心圓角由外往內：外框 28、內距 10 → 每一列 18 → 列裡的圖示（離列邊 6）12，圖示是圓角方形
+    readonly property real pad: 10
+    readonly property real rowR: Theme.inner(radius, pad)
+    readonly property real iconR: Theme.inner(rowR, 6)
+    height: Math.max(0, Math.min(list.height + 2 * pad, max))
+    radius: 28
     color: Theme.s2
 
     Flickable {
         id: fl
-        x: 16
-        y: 16
-        width: parent.width - 32
-        height: Math.max(0, parent.height - 32)
+        x: root.pad
+        y: root.pad
+        width: parent.width - 2 * root.pad
+        height: Math.max(0, parent.height - 2 * root.pad)
         contentHeight: list.height
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -107,7 +111,7 @@ Rectangle {
                 width: parent.width
                 height: 24
                 Lb {
-                    x: 4
+                    x: 6 // 和列裡圖示的左緣對齊
                     anchors.verticalCenter: parent.verticalCenter
                     text: !root.on ? `${root.isWifi ? "wi-fi" : "bluetooth"} · off`
                         : root.ask ? "password"
@@ -135,7 +139,7 @@ Rectangle {
                     readonly property bool busy: root.isWifi ? o.stateChanging : o.pairing || o.state === BluetoothDeviceState.Connecting || o.state === BluetoothDeviceState.Disconnecting
                     width: list.width
                     height: 56
-                    radius: Theme.corner(28)
+                    radius: root.rowR
                     color: hov.hovered ? Theme.s3 : "transparent"
 
                     Rectangle {
@@ -144,7 +148,7 @@ Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 44
                         height: 44
-                        radius: 22
+                        radius: root.iconR
                         color: row.on ? Theme.fg : Theme.s3
                         Icon {
                             anchors.centerIn: parent
@@ -192,7 +196,7 @@ Rectangle {
                 visible: !!root.ask
                 width: list.width
                 height: 56
-                radius: Theme.corner(28)
+                radius: root.rowR
                 color: Theme.s1
                 border { width: 1; color: Theme.s3 }
                 onVisibleChanged: if (visible) pw.forceActiveFocus()
@@ -215,7 +219,7 @@ Rectangle {
                     anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
                     width: 44
                     height: 44
-                    radius: 22
+                    radius: root.iconR
                     color: pw.text ? Theme.fg : Theme.s3
                     Icon { anchors.centerIn: parent; text: "\u{F0054}"; font.pixelSize: 19; color: pw.text ? Theme.ink : Theme.grey }
                     TapHandler { onTapped: if (pw.text) go.send() }
