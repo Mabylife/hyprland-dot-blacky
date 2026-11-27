@@ -315,9 +315,8 @@ PanelWindow {
         id: trayMenu
         item: root.trayIcon?.item ?? null
         screen: root.screen
-        left: 0 // 緊貼 bar 保留區的右邊（bar 本身右側已有 14 的留白，和 glyph 電池卡片同距離）
-        // 圖示中心（bar 視窗從螢幕頂端開始，所以視窗座標就是螢幕座標）
-        anchorY: root.trayIcon ? root.trayIcon.mapToItem(null, 0, root.trayIcon.height / 2).y : 0
+        // 圖示底部（bar 視窗從螢幕頂端開始，所以視窗座標就是螢幕座標）；卡片底部對齊它，同 glyph 電池卡片
+        anchorBottom: root.trayIcon ? root.trayIcon.mapToItem(null, 0, root.trayIcon.height).y : 0
         onDone: { root.trayPinned = false; open = false; }
     }
 

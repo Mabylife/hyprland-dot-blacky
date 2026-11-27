@@ -30,10 +30,13 @@ Singleton {
     readonly property color grey: c("on_surface_variant", "#cec6b4") // 次要文字
     readonly property color mute: c("outline", "#979080")          // 停用、不可按
     // 表面：panel 底 → 卡片 → 按鈕/滑過
-    readonly property color s1: Qt.alpha(c("surface_container_lowest", "#110e07"), 0.92)
+    readonly property color s1: c("surface_container_lowest", "#110e07") // 不透明，同 glyph（半透明在 layer 上看起來比數值透很多，選單後面的字會透出來）
     readonly property color s2: c("surface_container_high", "#2e2a21")
     readonly property color s3: c("surface_container_highest", "#39352b")
     readonly property color accent: c("primary", "#e1c46d")
+    // 次要按鈕（Caelestia 選單的「Back」用的 secondary container）
+    readonly property color sec: c("secondary_container", "#4f4632")
+    readonly property color onSec: c("on_secondary_container", "#f1e1c2")
     readonly property color red: c("error", "#ffb4ab")
     readonly property color glow: c("primary", "#e1c46d")
     // accent 當背景時上面的字色（matugen 的 on_primary）
