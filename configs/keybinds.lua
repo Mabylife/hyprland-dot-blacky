@@ -25,8 +25,7 @@ hl.bind(mainMod .. " + W", hl.dsp.exec_cmd(" qs -n -p ~/Projects/custom_quickshe
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())
 hl.bind(mainMod .. " + SHIFT + Q", hl.dsp.window.kill())
 hl.bind(mainMod .. " + Space", hl.dsp.window.float({ action = "toggle" }))
-hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
-hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))
+-- 2026-11-27 移除 dwindle 專用的 pseudo（Super+P）與 togglesplit（Super+J）：改用 scrolling 佈局，見 layout-scrolling.lua
 hl.bind(mainMod .. " + SHIFT + F", hl.dsp.window.fullscreen())
 hl.bind(mainMod .. " + Tab", hl.dsp.focus({ workspace = "previous" }))
 
@@ -36,7 +35,8 @@ hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
 hl.bind(mainMod .. " + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
 
-for i = 1, 4 do
+-- 只綁上下：左右的聚焦 / 移動 / 調整寬度由 layout-scrolling.lua 接手（scrolling 下改成以「欄」為單位）
+for i = 3, 4 do
 	local keys = { "left", "right", "up", "down" }
 	local key = keys[i]
 	local resizeTable = {

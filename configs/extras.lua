@@ -4,7 +4,7 @@
 local mainMod = "SUPER"
 local scripts = os.getenv("HOME") .. "/.config/hypr/scripts"
 
--- 1. 觸控板手勢：三指左右滑切工作區（input.lua 原本註解掉的 workspace_swipe，新版 Hyprland 改用 hl.gesture）
+-- 1. 觸控板手勢的參數（手勢本身移到 layout-scrolling.lua：三指左右捲視窗帶、三指上下切工作區）
 hl.config({
 	gestures = {
 		workspace_swipe_distance = 700,
@@ -13,7 +13,6 @@ hl.config({
 		workspace_swipe_create_new = true,
 	},
 })
-hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 
 -- 2. 錄影（gpu-screen-recorder，存到 ~/Videos/Recordings）。同一組鍵再按一次就停止並存檔
 hl.bind("CTRL + ALT + R", hl.dsp.exec_cmd(scripts .. "/record.sh screen"))
