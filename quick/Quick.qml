@@ -308,7 +308,7 @@ PanelWindow {
         Icon { anchors.centerIn: parent; text: parent.icon }
         TapHandler { onTapped: { root.pin(); parent.clicked(); } }
     }
-    // пилюля: вкл — белая, текст чёрный. Правый клик — список сетей/устройств, шеврон показывает, открыт ли
+    // 膠囊：開＝實心底、深色字。點圓形圖示開關，點其他地方展開清單（箭頭表示是否展開）
     component Pill: Rectangle {
         id: pill
         property bool on
@@ -331,7 +331,11 @@ PanelWindow {
             height: 52
             radius: 26
             color: pill.on ? Theme.ink : Theme.s3
+            // 圓形是開關：滑過稍微放大，提示可以單獨點
+            scale: piHov.hovered ? 1.06 : 1
+            Behavior on scale { NumberAnimation { duration: 150 } }
             Icon { anchors.centerIn: parent; text: pill.icon; font.pixelSize: 22 }
+            HoverHandler { id: piHov; cursorShape: Qt.PointingHandCursor }
         }
         Column {
             anchors { left: pi.right; leftMargin: 12; right: chev.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
@@ -356,7 +360,16 @@ PanelWindow {
             rotation: pill.picked ? 180 : 0
             Behavior on rotation { NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
         }
-        TapHandler { onTapped: { root.pin(); pill.clicked(); } }
+        // 照 iPhone 控制中心：點左邊圓形圖示＝開關；點膠囊其他地方（名稱、箭頭）＝展開清單。右鍵也是展開清單
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        TapHandler {
+            onTapped: ep => {
+                root.pin();
+                const q = pill.mapToItem(pi, ep.position.x, ep.position.y);
+                if (q.x >= 0 && q.y >= 0 && q.x <= pi.width && q.y <= pi.height) pill.clicked();
+                else pill.menu();
+            }
+        }
         TapHandler { acceptedButtons: Qt.RightButton; onTapped: { root.pin(); pill.menu(); } }
     }
     // круглая плитка 68: вкл — белый круг. Правый клик — menu (у record — настройки записи), открыто — подпись белая
