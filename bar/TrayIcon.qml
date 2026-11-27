@@ -14,8 +14,9 @@ Item {
     readonly property bool hovered: hov.hovered
     signal menuRequested // 右鍵：選單釘住，不會因為滑開而收起
 
-    implicitWidth: 22
-    implicitHeight: 22
+    // 感應區橫跨 bar 寬（照 Caelestia），圖示 20 置中；滑過有圓角底色
+    implicitWidth: 52
+    implicitHeight: 40
 
     // 有些 app 給的是「名字?path=資料夾」，先找圖示主題，找不到才用 app 自己的資料夾（同 Caelestia 的 getTrayIcon）
     readonly property string src: {
@@ -29,9 +30,17 @@ Item {
         return icon;
     }
 
+    Rectangle {
+        anchors.fill: parent
+        radius: height / 2
+        color: Theme.s2
+        opacity: hov.hovered ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 150 } }
+    }
     IconImage {
         id: img
-        anchors.fill: parent
+        anchors.centerIn: parent
+        implicitSize: 20
         source: root.src
         asynchronous: true
         layer.enabled: Theme.state.trayTint
@@ -44,7 +53,7 @@ Item {
     // 需要注意（例如新訊息）時右上角亮一個點
     Rectangle {
         visible: root.item.status === Status.NeedsAttention
-        anchors { right: parent.right; top: parent.top; margins: -2 }
+        anchors { right: img.right; top: img.top; margins: -2 }
         width: 7; height: 7; radius: 3.5
         color: Theme.accent
     }

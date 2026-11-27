@@ -158,8 +158,8 @@ PanelWindow {
                 id: tray
                 visible: SystemTray.items.values.length > 0
                 x: root.vert ? (parent.width - width) / 2 : status.x - width - 34
-                y: root.vert ? status.y - height - 34 : (parent.height - height) / 2
-                spacing: 16
+                y: root.vert ? status.y - height - 22 : (parent.height - height) / 2
+                spacing: 0
                 Repeater {
                     model: SystemTray.items
                     TrayIcon {
@@ -173,8 +173,8 @@ PanelWindow {
             }
             Rectangle {
                 visible: tray.visible
-                x: root.vert ? (parent.width - width) / 2 : status.x - 18
-                y: root.vert ? status.y - 18 : (parent.height - height) / 2
+                x: root.vert ? (parent.width - width) / 2 : status.x - 12
+                y: root.vert ? status.y - 11 : (parent.height - height) / 2
                 width: root.vert ? 16 : 1.5
                 height: root.vert ? 1.5 : 16
                 radius: 1
@@ -185,27 +185,40 @@ PanelWindow {
             Pile {
                 id: status
                 x: root.vert ? (parent.width - width) / 2 : parent.width - width - 22
-                y: root.vert ? parent.height - height - 22 : (parent.height - height) / 2
-                spacing: 20
+                y: root.vert ? parent.height - height - 12 : (parent.height - height) / 2
+                // 間距 0：每個圖示的感應區橫跨 bar 寬、上下相連（照 Caelestia），游標在圖示間移動不會中斷
+                spacing: 0
 
                 Repeater {
                     model: Theme.state.bar
-                    Loader {
+                    Item {
                         id: part
                         required property string modelData
-                        readonly property bool quick: true
-                        sourceComponent: root.parts[modelData] ?? null
-                        visible: !!sourceComponent && (modelData !== "battery" || root.bat.isLaptopBattery)
-                        TapHandler { enabled: part.quick; onTapped: root.trayClicked() }
-                        // Wi-Fi、藍牙：滑過滑出懸浮選單（StatusMenu）；聲音：音訊選單（AudioMenu）
+                        readonly property Component comp: root.parts[modelData] ?? null
+                        visible: !!comp && (modelData !== "battery" || root.bat.isLaptopBattery)
+                        width: root.vert ? 52 : Math.max(46, ld.width + 22)
+                        height: root.vert ? Math.max(42, ld.height + 20) : 52
+                        // 滑過時的圓角底色
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Math.min(width, height) / 2
+                            color: Theme.s2
+                            opacity: hov.hovered ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: 150 } }
+                        }
+                        Loader { id: ld; anchors.centerIn: parent; sourceComponent: part.comp }
+                        TapHandler { onTapped: root.trayClicked() }
+                        // Wi-Fi、藍牙：Wi-Fi／藍牙選單；聲音：音訊選單；電池：電量與電源模式卡片
                         HoverHandler {
-                            enabled: part.quick
+                            id: hov
                             cursorShape: Qt.PointingHandCursor
                             onHoveredChanged: {
                                 if (part.modelData === "wifi" || part.modelData === "bluetooth") root.statusHover(part.modelData === "wifi" ? "wifi" : "bt", part, hovered);
                                 else if (part.modelData === "sound") root.audioHover(part, hovered);
+                                else if (part.modelData === "battery") { root.batHot = hovered; root.peek(part); }
                             }
                         }
+                        Component.onDestruction: if (modelData === "battery") root.batHot = false
                     }
                 }
             }
@@ -264,7 +277,6 @@ PanelWindow {
         id: batC
         Pile {
             id: batc
-            HoverHandler { onHoveredChanged: { root.batHot = hovered; root.peek(batc); } Component.onDestruction: root.batHot = false }
             spacing: 8
             readonly property bool ac: !UPower.onBattery
             readonly property bool charging: root.bat.state === UPowerDeviceState.Charging
