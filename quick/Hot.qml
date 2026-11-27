@@ -17,7 +17,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "glyph-hot"
+    WlrLayershell.namespace: "blacky-hot"
 
     HoverHandler { id: hov; onHoveredChanged: hovered ? dwell.restart() : dwell.stop() }
     Timer { id: dwell; interval: 150; onTriggered: if (hov.hovered) root.triggered() }

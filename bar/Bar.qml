@@ -25,7 +25,7 @@ PanelWindow {
     implicitWidth: Math.ceil(78 * Theme.s)  // сбоку
     implicitHeight: Math.ceil(78 * Theme.s) // сверху
     color: "transparent"
-    WlrLayershell.namespace: "glyph-bar"
+    WlrLayershell.namespace: "blacky-bar"
 
     readonly property int active: Hyprland.focusedWorkspace?.id ?? 0
     // шесть точек, больше — если занят или открыт дальний
@@ -315,8 +315,8 @@ PanelWindow {
         id: trayMenu
         item: root.trayIcon?.item ?? null
         screen: root.screen
-        // 圖示底部（bar 視窗從螢幕頂端開始，所以視窗座標就是螢幕座標）；卡片底部對齊它，同 glyph 電池卡片
-        anchorBottom: root.trayIcon ? root.trayIcon.mapToItem(null, 0, root.trayIcon.height).y : 0
+        // 圖示中心（bar 視窗從螢幕頂端開始，所以視窗座標就是螢幕座標）；選單置中對齊它
+        anchorY: root.trayIcon ? root.trayIcon.mapToItem(null, 0, root.trayIcon.height / 2).y : 0
         onDone: { root.trayPinned = false; open = false; }
     }
 

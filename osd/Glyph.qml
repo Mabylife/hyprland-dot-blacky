@@ -140,7 +140,7 @@ Scope {
         color: "transparent"
         mask: Region { item: col }
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "glyph-island"
+        WlrLayershell.namespace: "blacky-island"
 
         Stage {
             Column {
@@ -316,7 +316,7 @@ Scope {
         color: "transparent"
         mask: Region {}
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "glyph-edge"
+        WlrLayershell.namespace: "blacky-edge"
         Stage { id: st }
     }
     // капсула-значение рядом с полосой; vertical — содержимое столбиком

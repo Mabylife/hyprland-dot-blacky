@@ -7,8 +7,11 @@ import qs
 import qs.components
 
 // tray 的懸浮選單。
-// 位置與出現動畫照 glyph 的電池卡片：在 bar 膠囊右邊隔 14，卡片底部對齊滑過的圖示底部、往上長；
-// 從 -16 滑出並淡入。打開的瞬間直接定位，不從別處飛過來；已經開著時換到別的圖示，才平滑移過去（Caelestia）。
+// 出現動畫照 glyph 的電池卡片：在 bar 膠囊右邊隔 14，從 bar 那側滑出 16 並淡入。
+// 位置照 Caelestia：卡片中心對齊滑過的圖示，超出螢幕就收回來。打開的瞬間直接定位，
+// 已經開著時換到別的圖示，才平滑移過去、高度跟著變。
+// 注意：Hyprland 預設會給新出現的 layer 視窗「從螢幕邊緣滑入」的動畫，要在 Hyprland 設定加
+// hl.layer_rule({ match = { namespace = "blacky-.*" }, no_anim = true })，否則看起來像從螢幕左邊飛出來
 // 選單內容照 Caelestia 的 TrayMenu：一般字重的項目、整列圓角的滑過底色、淡色的停用項目、上下留白的分隔線、
 // 右邊淡色箭頭表示子選單、最下面獨立的「Back」膠囊；換層時縮放加淡入。
 // 視窗是 bar 旁一整條透明 layer 長條，卡片在裡面動；只有卡片接收滑鼠（mask）。
@@ -18,7 +21,7 @@ PanelWindow {
 
     property SystemTrayItem item: null
     property bool open: false
-    property real anchorBottom: 0 // 滑過的圖示底部在螢幕上的 y
+    property real anchorY: 0 // 滑過的圖示中心在螢幕上的 y
     readonly property bool hovered: cardHov.hovered
     signal done // 點了某個項目：收起
 
@@ -57,8 +60,8 @@ PanelWindow {
         width: 280
         readonly property real want: body.height + 20
         height: want
-        // 底部對齊圖示底部、往上長；太高就貼著螢幕上緣
-        y: Math.max(14, root.anchorBottom - want)
+        // 中心對齊圖示；超出螢幕就收回來
+        y: Math.max(14, Math.min(root.anchorY - want / 2, root.height - want - 14))
         Behavior on y { enabled: root.settled; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
         Behavior on height { enabled: root.settled; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
         clip: true
