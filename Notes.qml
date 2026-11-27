@@ -21,6 +21,10 @@ Singleton {
         imageSupported: true
         keepOnReload: false
         onNotification: n => {
+            // 原本 ~/.config/hypr/scripts 的 volume.sh / brightness.sh 會送帶進度的通知當 OSD（給 swaync 用）。
+            // blacky 在螢幕邊緣自己顯示音量、亮度，所以這兩種直接略過：不彈窗、不進通知列表
+            const sync = n.hints?.["x-canonical-private-synchronous"] ?? "";
+            if (sync === "volume_notif" || sync === "brightness_notif") { n.expire(); return; }
             n.tracked = true;
             root.times = Object.assign({}, root.times, { [n.id]: Date.now() });
             if (!Theme.state.dnd || n.urgency === NotificationUrgency.Critical) root.arrived(n);
