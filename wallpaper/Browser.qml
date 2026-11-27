@@ -26,10 +26,10 @@ Item {
 
     // ── 版面 ──
     readonly property real pad: Theme.panelPad
-    // 縮圖寬＝內容寬扣掉右邊直排色票（間距 20＋色票 24）
-    readonly property real imageWidth: width - 2 * pad - 20 - 24
+    // 三段一樣寬的內距（左邊緣、縮圖到色票、色票到右邊緣）＋ 色票欄（38，見 WallpaperCard 的 slot）
+    readonly property real imageWidth: width - 3 * pad - 38
     readonly property real imageHeight: Math.round(imageWidth * 9 / 16)
-    // 選中卡片放大 5%、外框往外 6，上下要留這麼多才不會被 clip 切到
+    // 選中的外框往外 6，上下要留空間才不會被 clip 切到
     readonly property real overflowPad: 12
     // 卡片自然高度（不含 overflowPad）：圖、間距、檔名
     readonly property real cardBody: imageHeight + 12 + refText.height
