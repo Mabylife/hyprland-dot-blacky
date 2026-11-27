@@ -7,7 +7,8 @@ import qs.components
 
 // bar 聲音圖示的懸浮選單。內容照 Caelestia 設定裡的 Audio 頁（它 bar 上滑過聲音沒有東西，設定頁才有）：
 // 輸出：音量、靜音、裝置清單（點了切換預設輸出）；輸入：同上；各 app 的音量。最下面開 pavucontrol。
-// 外觀照 glyph：滑桿是「填滿的實心膠囊＋細線」、清單列是圓形圖示＋名稱，目前的裝置圓形是實心。
+// 外觀和 Wi-Fi／藍牙選單同一套：標題列（圖示、名稱、目前裝置、開關＝靜音）、
+// 每段一張卡片（和 Wi-Fi 清單同款：外框 28、內距 12、標題離上左 18）、裝置列是圓角方形圖示＋名稱，最下面設定鈕。
 // 位置與動畫和其他 bar 選單一樣
 PanelWindow {
     id: root
@@ -16,6 +17,12 @@ PanelWindow {
     property real anchorY: 0
     readonly property bool hovered: cardHov.hovered
     signal touched
+
+    // 卡片內的同心圓角（同 Wi-Fi 清單 Picker）：外框 28、內距 12 → 列 16 → 圖示 10
+    readonly property real cardR: 28
+    readonly property real cardPad: 12
+    readonly property real rowR: Theme.inner(cardR, cardPad)
+    readonly property real iconR: Theme.inner(rowR, 6)
 
     // ---- Pipewire：裝置分類同 Caelestia 的 Audio service；app 只列在播放的（不列錄音） ----
     readonly property var nodes: Pipewire.nodes.values
@@ -57,15 +64,15 @@ PanelWindow {
 
     Rectangle {
         id: card
-        width: 380
+        width: 360
         // 太高就捲動，不超出螢幕
-        readonly property real want: Math.min(body.height + 2 * Theme.popPad + Theme.textTop, root.height - 28)
+        readonly property real want: Math.min(body.height + 2 * Theme.popPad, root.height - 28)
         height: want
         y: Math.max(14, Math.min(root.anchorY - want / 2, root.height - want - 14))
         Behavior on y { enabled: root.settled; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
         Behavior on height { enabled: root.settled; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
         clip: true
-        radius: 20 + Theme.popPad // 同心：左下設定按鈕（圓角 20）＋ 內距 20
+        radius: 20 + Theme.popPad // 同心：左下設定按鈕（圓角 20）＋ 內距 20（同 Wi-Fi／藍牙選單）
         color: Theme.s1
         border { width: 1; color: Theme.s2 }
         opacity: root.t
@@ -75,7 +82,6 @@ PanelWindow {
         Flickable {
             anchors.fill: parent
             anchors.margins: Theme.popPad
-            anchors.topMargin: Theme.popPad + Theme.textTop // 最上面是「output」文字標題
             contentHeight: body.height
             clip: true
             boundsBehavior: Flickable.StopAtBounds
@@ -83,68 +89,97 @@ PanelWindow {
             Column {
                 id: body
                 width: parent.width
-                spacing: 10
+                spacing: 14 // 同 Wi-Fi／藍牙選單
 
-                // ---- 輸出 ----
-                Head { text: "output" }
-                VolRow {
-                    node: root.sink
-                    icon: root.volIcon(root.sink?.audio?.volume ?? 0, root.sink?.audio?.muted ?? false)
-                }
-                Repeater {
-                    model: root.sinks
-                    Dev { required property var modelData; node: modelData; out: true }
-                }
-
-                Gap {}
-
-                // ---- 輸入 ----
-                Head { text: "input" }
-                VolRow {
-                    node: root.source
-                    icon: root.source?.audio?.muted ? "\u{F036D}" : "\u{F036C}"
-                }
-                Repeater {
-                    model: root.sources
-                    Dev { required property var modelData; node: modelData; out: false }
-                }
-
-                // ---- 各 app ----
-                Gap { visible: root.apps.length > 0 }
-                Head { visible: root.apps.length > 0; text: `apps · ${root.apps.length}` }
-                Repeater {
-                    model: root.apps
+                // ---- 標題列：和 Wi-Fi／藍牙同款。開關＝聲音開／靜音 ----
+                Item {
+                    width: parent.width
+                    height: 44
+                    readonly property bool on: !(root.sink?.audio?.muted ?? true)
+                    Rectangle {
+                        id: badge
+                        width: 44; height: 44; radius: 22
+                        color: parent.on ? Theme.fg : Theme.s2
+                        Behavior on color { ColorAnimation { duration: Theme.t } }
+                        Icon {
+                            anchors.centerIn: parent
+                            text: root.volIcon(root.sink?.audio?.volume ?? 0, !parent.parent.on)
+                            font.pixelSize: 20
+                            color: parent.parent.on ? Theme.ink : Theme.fg
+                        }
+                    }
                     Column {
-                        id: app
-                        required property var modelData
-                        width: body.width
-                        spacing: 6
+                        anchors { left: badge.right; leftMargin: 14; right: msw.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                        spacing: 2
+                        Text { text: "Sound"; font { family: Theme.ui; pixelSize: 16; weight: Font.Bold } color: Theme.fg }
                         Text {
-                            x: 4
-                            width: parent.width - 8
+                            width: parent.width
                             elide: Text.ElideRight
                             textFormat: Text.PlainText
-                            text: root.appName(app.modelData)
+                            text: root.label(root.sink)
                             font { family: Theme.ui; pixelSize: 12 }
                             color: Theme.grey
                         }
-                        VolRow {
-                            node: app.modelData
-                            small: true
-                            icon: root.volIcon(app.modelData?.audio?.volume ?? 0, app.modelData?.audio?.muted ?? false)
+                    }
+                    Switch {
+                        id: msw
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        on: parent.on
+                        onToggled: { root.touched(); if (root.sink?.audio) root.sink.audio.muted = !root.sink.audio.muted; }
+                    }
+                }
+
+                // ---- 輸出 ----
+                Section {
+                    head: "output"
+                    VolRow { node: root.sink; icon: root.volIcon(root.sink?.audio?.volume ?? 0, root.sink?.audio?.muted ?? false) }
+                    Repeater {
+                        model: root.sinks
+                        Dev { required property var modelData; node: modelData; out: true }
+                    }
+                }
+
+                // ---- 輸入 ----
+                Section {
+                    head: "input"
+                    VolRow { node: root.source; icon: root.source?.audio?.muted ? "\u{F036D}" : "\u{F036C}" }
+                    Repeater {
+                        model: root.sources
+                        Dev { required property var modelData; node: modelData; out: false }
+                    }
+                }
+
+                // ---- 各 app ----
+                Section {
+                    visible: root.apps.length > 0
+                    head: `apps · ${root.apps.length}`
+                    Repeater {
+                        model: root.apps
+                        Column {
+                            id: app
+                            required property var modelData
+                            width: parent.width
+                            spacing: 6
+                            Text {
+                                x: 6
+                                width: parent.width - 12
+                                elide: Text.ElideRight
+                                textFormat: Text.PlainText
+                                text: root.appName(app.modelData)
+                                font { family: Theme.ui; pixelSize: 12 }
+                                color: Theme.grey
+                            }
+                            VolRow { node: app.modelData; icon: root.volIcon(app.modelData?.audio?.volume ?? 0, app.modelData?.audio?.muted ?? false) }
                         }
                     }
                 }
 
-                Gap {}
-
-                // ---- 最下面：音訊設定 ----
+                // ---- 設定（同 Wi-Fi／藍牙選單） ----
                 Rectangle {
                     width: setRow.width + 32
                     height: 40
                     radius: 20
                     color: Theme.sec
-                    opacity: setHov.hovered ? 0.85 : 1
                     Row {
                         id: setRow
                         anchors.centerIn: parent
@@ -152,70 +187,85 @@ PanelWindow {
                         Icon { anchors.verticalCenter: parent.verticalCenter; text: "\u{F0493}"; font.pixelSize: 17; color: Theme.onSec }
                         Text { anchors.verticalCenter: parent.verticalCenter; text: "Sound settings"; font { family: Theme.ui; pixelSize: 14 } color: Theme.onSec }
                     }
-                    HoverHandler { id: setHov; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: { root.touched(); Quickshell.execDetached(["pavucontrol"]); root.open = false; } }
+                    StateLayer { tint: Theme.onSec }
                 }
             }
         }
     }
 
-    // 小標題（glyph 的 Lb）
-    component Head: Lb { x: 4; topPadding: 2 }
-    component Gap: Item { width: 1; height: 4 }
+    // 一段（卡片）：和 Wi-Fi 清單同款，標題離上、左 18（= 內距 12 ＋ 6），標題到第一列 16
+    component Section: Rectangle {
+        id: sec
+        property string head
+        default property alias content: inner.data
+        width: body.width
+        height: col.height + 2 * root.cardPad
+        radius: root.cardR
+        color: Theme.s2
+        Column {
+            id: col
+            x: root.cardPad
+            y: root.cardPad
+            width: parent.width - 2 * root.cardPad
+            spacing: 4
+            Item {
+                width: parent.width
+                height: hd.implicitHeight + 12
+                Lb { id: hd; x: 6; y: 6; text: sec.head }
+            }
+            Column { id: inner; width: parent.width; spacing: 4 }
+        }
+    }
 
-    // 音量列：左邊靜音鈕，右邊滑桿（填滿的實心膠囊、空的部分是細線，數字在右邊）。滾輪也能調
+    // 音量列：左邊靜音鈕（圓角方形 44，同裝置圖示），右邊滑桿（同心：列圓角 16）。滾輪也能調
     component VolRow: Item {
         id: vr
         property var node
         property string icon
-        property bool small: false
         readonly property bool muted: node?.audio?.muted ?? true
         readonly property real vol: node?.audio?.volume ?? 0
-        width: body.width
-        height: small ? 36 : 48
+        width: parent ? parent.width : 0
+        height: 56
 
         Rectangle {
             id: mute
-            width: vr.height; height: vr.height; radius: vr.height / 2
-            color: vr.muted ? Theme.s2 : Theme.fg
+            x: 6
+            anchors.verticalCenter: parent.verticalCenter
+            width: 44; height: 44; radius: root.iconR
+            color: vr.muted ? Theme.s3 : Theme.fg
             Behavior on color { ColorAnimation { duration: Theme.t } }
-            Icon { anchors.centerIn: parent; text: vr.icon; font.pixelSize: vr.small ? 16 : 20; color: vr.muted ? Theme.mute : Theme.ink }
-            HoverHandler { cursorShape: Qt.PointingHandCursor }
+            Icon { anchors.centerIn: parent; text: vr.icon; font.pixelSize: 19; color: vr.muted ? Theme.grey : Theme.ink }
             TapHandler { onTapped: { root.touched(); if (vr.node?.audio) vr.node.audio.muted = !vr.node.audio.muted; } }
+            StateLayer { tint: vr.muted ? Theme.fg : Theme.ink }
         }
         Rectangle {
             id: track
-            anchors { left: mute.right; leftMargin: 10; right: parent.right; verticalCenter: parent.verticalCenter }
-            height: vr.height
-            radius: height / 2
-            color: Theme.s2
+            anchors { left: mute.right; leftMargin: 10; right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
+            height: 44
+            radius: root.iconR
+            color: Theme.s3
             readonly property real shown: area.pressed ? area.v : Math.min(1, vr.vol)
             Rectangle {
-                x: 16
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 32
-                height: 2; radius: 1
-                color: Theme.mute
-                opacity: 0.6
-            }
-            Rectangle {
-                width: Math.max(height, parent.width * track.shown)
+                width: Math.max(root.iconR * 2, parent.width * track.shown)
                 height: parent.height
-                radius: height / 2
-                color: vr.muted ? Theme.s3 : Theme.fg
+                radius: root.iconR
+                color: vr.muted ? Theme.mute : Theme.fg
                 Behavior on color { ColorAnimation { duration: Theme.t } }
             }
             Text {
-                anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+                anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
                 text: Math.round(vr.vol * 100)
-                font { family: Theme.ui; pixelSize: vr.small ? 11 : 12; weight: Font.Bold }
+                font { family: Theme.ui; pixelSize: 12; weight: Font.Bold }
                 color: track.shown > 0.85 ? Theme.ink : Theme.grey
             }
+            StateLayer {}
             MouseArea {
                 id: area
                 property real v
                 property real wacc: 0
                 anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
                 preventStealing: true
                 function set(x) { v = Math.max(0, Math.min(1, x / width)); root.setVol(vr.node, v); }
                 onPressed: e => { root.touched(); set(e.x); }
@@ -230,32 +280,36 @@ PanelWindow {
         }
     }
 
-    // 裝置列：圓形圖示＋名稱；目前的預設裝置圓形是實心、名稱亮。點了切換（Caelestia 的 AudioDeviceList）
+    // 裝置列：和 Wi-Fi 的網路列同款（高 56、圓角 16、圓角方形圖示 44）。目前的裝置圖示實心、名稱粗體
     component Dev: Rectangle {
         id: dv
         property var node
         property bool out
         readonly property bool current: node === (out ? root.sink : root.source)
-        width: body.width
-        height: 46
-        radius: 23
-        color: dvHov.hovered && !current ? Theme.s2 : "transparent"
+        width: parent ? parent.width : 0
+        height: 56
+        radius: root.rowR
+        color: dvHov.hovered && !current ? Theme.s3 : "transparent"
         Behavior on color { ColorAnimation { duration: 120 } }
         Rectangle {
-            id: dot
-            x: 4
+            id: ic
+            x: 6
             anchors.verticalCenter: parent.verticalCenter
-            width: 36; height: 36; radius: 18
-            color: dv.current ? Theme.fg : Theme.s2
-            Icon { anchors.centerIn: parent; text: root.devIcon(dv.node, dv.out); font.pixelSize: 17; color: dv.current ? Theme.ink : Theme.fg }
+            width: 44; height: 44; radius: root.iconR
+            color: dv.current ? Theme.fg : Theme.s3
+            Icon { anchors.centerIn: parent; text: root.devIcon(dv.node, dv.out); font.pixelSize: 19; color: dv.current ? Theme.ink : Theme.fg }
         }
-        Text {
-            anchors { left: dot.right; leftMargin: 12; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
-            elide: Text.ElideRight
-            textFormat: Text.PlainText
-            text: root.label(dv.node)
-            font { family: Theme.ui; pixelSize: 13; weight: dv.current ? Font.Bold : Font.Normal }
-            color: dv.current ? Theme.fg : Theme.grey
+        Column {
+            anchors { left: ic.right; leftMargin: 14; right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
+            Text {
+                width: parent.width
+                elide: Text.ElideRight
+                textFormat: Text.PlainText
+                text: root.label(dv.node)
+                font { family: Theme.ui; pixelSize: 15; weight: Font.DemiBold }
+                color: Theme.fg
+            }
+            Lb { px: 10; text: dv.current ? "in use" : "switch" }
         }
         HoverHandler { id: dvHov; cursorShape: dv.current ? Qt.ArrowCursor : Qt.PointingHandCursor }
         TapHandler {
@@ -265,5 +319,25 @@ PanelWindow {
                 else Pipewire.preferredDefaultAudioSource = dv.node;
             }
         }
+    }
+
+    // 開關：和 Wi-Fi／藍牙選單同款
+    component Switch: Rectangle {
+        id: s
+        property bool on
+        signal toggled
+        width: 52; height: 30; radius: 15
+        color: on ? Theme.accent : "transparent"
+        border { width: on ? 0 : 1.5; color: Theme.mute }
+        Behavior on color { ColorAnimation { duration: Theme.t } }
+        Rectangle {
+            width: 22; height: 22; radius: 11
+            anchors.verticalCenter: parent.verticalCenter
+            x: s.on ? parent.width - width - 4 : 4
+            color: s.on ? Theme.on(Theme.accent) : Theme.mute
+            Behavior on x { NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
+        }
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        TapHandler { onTapped: s.toggled() }
     }
 }
