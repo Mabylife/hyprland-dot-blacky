@@ -202,13 +202,16 @@ PanelWindow {
                         width: parent.width
                         height: 20
                         Lb { x: 6; text: `notifications · ${Notes.list.length}` }
-                        Lb {
-                            anchors.right: parent.right
-                            rightPadding: 6
+                        Rectangle {
+                            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                             visible: Notes.list.length > 0
-                            text: "clear all"
-                            color: Theme.fg
+                            width: clr.width + 20
+                            height: 26
+                            radius: 13
+                            color: "transparent"
+                            Lb { id: clr; anchors.centerIn: parent; text: "clear all"; color: Theme.fg }
                             TapHandler { onTapped: { root.pin(); Notes.clear(); } }
+                            StateLayer {}
                         }
                     }
 
@@ -231,6 +234,7 @@ PanelWindow {
                             readonly property var n: modelData
                             width: notes.width
                             height: body.height + 32
+                            StateLayer { z: 1 }
                             radius: Theme.corner(26)
                             color: Theme.s2
                             border { width: n.urgency === NotificationUrgency.Critical ? 1 : 0; color: Theme.red }
@@ -307,6 +311,7 @@ PanelWindow {
         color: Theme.s2
         Icon { anchors.centerIn: parent; text: parent.icon }
         TapHandler { onTapped: { root.pin(); parent.clicked(); } }
+        StateLayer {}
     }
     // 膠囊：開＝實心底、深色字。點圓形圖示開關，點其他地方展開清單（箭頭表示是否展開）
     component Pill: Rectangle {
@@ -323,6 +328,8 @@ PanelWindow {
         radius: Theme.corner(38)
         color: on ? Theme.fg : Theme.s2
         Behavior on color { ColorAnimation { duration: Theme.t } }
+        // 整顆膠囊的回饋層：放第一個，在圓形和文字下面
+        StateLayer { tint: pill.on ? Theme.ink : Theme.fg }
         Rectangle {
             id: pi
             x: 12
@@ -331,11 +338,9 @@ PanelWindow {
             height: 52
             radius: 26
             color: pill.on ? Theme.ink : Theme.s3
-            // 圓形是開關：滑過稍微放大，提示可以單獨點
-            scale: piHov.hovered ? 1.06 : 1
-            Behavior on scale { NumberAnimation { duration: 150 } }
             Icon { anchors.centerIn: parent; text: pill.icon; font.pixelSize: 22 }
-            HoverHandler { id: piHov; cursorShape: Qt.PointingHandCursor }
+            // 圓形是開關：自己一層回饋，滑過時比整顆膠囊更明顯
+            StateLayer { tint: Theme.fg }
         }
         Column {
             anchors { left: pi.right; leftMargin: 12; right: chev.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
@@ -361,7 +366,6 @@ PanelWindow {
             Behavior on rotation { NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
         }
         // 照 iPhone 控制中心：點左邊圓形圖示＝開關；點膠囊其他地方（名稱、箭頭）＝展開清單。右鍵也是展開清單
-        HoverHandler { cursorShape: Qt.PointingHandCursor }
         TapHandler {
             onTapped: ep => {
                 root.pin();
@@ -393,6 +397,7 @@ PanelWindow {
             Icon { anchors.centerIn: parent; text: tile.icon; font.pixelSize: 24; color: tile.on ? Theme.ink : Theme.fg }
             TapHandler { onTapped: { root.pin(); tile.clicked(); } }
             TapHandler { acceptedButtons: Qt.RightButton; onTapped: { root.pin(); tile.menu(); } }
+            StateLayer { tint: tile.on ? Theme.ink : Theme.fg }
         }
         Lb { anchors.horizontalCenter: parent.horizontalCenter; text: tile.name; px: 10; color: tile.picked ? Theme.fg : Theme.grey }
     }
@@ -432,8 +437,10 @@ PanelWindow {
             color: Theme.s2
             Lb { id: val; anchors.centerIn: parent; text: Math.round(sl.shown * 100) }
         }
+        StateLayer {}
         MouseArea {
             id: area
+            cursorShape: Qt.PointingHandCursor
             property real v
             property real wacc: 0
             anchors.fill: parent

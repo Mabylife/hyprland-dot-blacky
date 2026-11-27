@@ -219,6 +219,7 @@ Rectangle {
                     color: pw.text ? Theme.fg : Theme.s3
                     Icon { anchors.centerIn: parent; text: "\u{F0054}"; font.pixelSize: 19; color: pw.text ? Theme.ink : Theme.grey }
                     TapHandler { onTapped: if (pw.text) go.send() }
+                    StateLayer { visible: !!pw.text; tint: Theme.ink }
                 }
             }
 
