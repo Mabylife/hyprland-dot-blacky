@@ -115,10 +115,38 @@ PanelWindow {
                 }
             }
 
-            // 清單：沿用 glyph 控制中心的 Picker（開著時自動掃描／搜尋）
+            // 藍牙：搜尋開關（Caelestia 的 Discovering）。和上面的 Enabled 同一套開關樣式
+            Item {
+                visible: !root.isWifi && root.on
+                width: parent.width
+                height: 36
+                Text {
+                    x: 4
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Discovering"
+                    font { family: Theme.ui; pixelSize: 14 }
+                    color: Theme.fg
+                }
+                Text {
+                    anchors { right: dsw.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                    text: root.bt?.discovering ? "looking for new devices" : "off"
+                    font { family: Theme.ui; pixelSize: 12 }
+                    color: Theme.grey
+                }
+                Switch {
+                    id: dsw
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    on: root.bt?.discovering ?? false
+                    onToggled: { root.touched(); if (root.bt) root.bt.discovering = !root.bt.discovering; }
+                }
+            }
+
+            // 清單：沿用 glyph 控制中心的 Picker。Wi-Fi 開著時自動掃描、標題右邊可立刻 rescan；
+            // 藍牙由上面的 Discovering 開關決定要不要搜尋
             Picker {
                 id: picker
                 width: parent.width
+                autoDiscover: false
                 kind: root.visible ? root.kind : ""
                 max: 430
                 visible: root.on
