@@ -58,6 +58,13 @@ Singleton {
     function inner(outer, pad) { return Math.max(0, outer - pad); }
     readonly property real panelR: 48   // 控制中心面板
     readonly property real panelPad: 24
+    // 控制中心的方格網（參考 iOS 18 控制中心、Nothing OS 快速設定）：所有尺寸從「一格」與「間距」推出。
+    // 圓形開關＝一格；Wi-Fi／藍牙膠囊跨兩格、和圓形同高；播放器高一格；滑桿高約 2/3 格。
+    // 面板寬度＝四格＋三個間距＋兩側內距。改這兩個值，整個面板等比例縮放
+    readonly property real ccUnit: 84
+    readonly property real ccGap: 12
+    readonly property real ccWidth: 4 * ccUnit + 3 * ccGap        // 內容寬 372
+    readonly property real ccPanelWidth: ccWidth + 2 * panelPad   // 面板寬 420
     // 間距（參考 Material 3／iOS 彈出面板）：彈出選單四邊 20；最上面是文字標題時上方再多 4，
     // 因為文字比圖示、按鈕輕，同樣距離看起來比較擠
     readonly property real popPad: 20

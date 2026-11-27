@@ -75,7 +75,7 @@ PanelWindow {
             Rectangle {
                 id: panel
                 anchors { right: parent.right; rightMargin: 14 - 24 * (1 - root.t); bottom: parent.bottom; bottomMargin: 14 }
-                width: 470
+                width: Theme.ccPanelWidth // 由方格網推出：四格＋三個間距＋兩側內距
                 height: col.height + 2 * Theme.panelPad
                 opacity: root.t
                 radius: Theme.panelR // 同心：面板 48 − 內距 24 = 卡片 24
@@ -122,7 +122,7 @@ PanelWindow {
                         Row {
                             id: pills
                             width: parent.width
-                            spacing: 12
+                            spacing: Theme.ccGap
                             Pill {
                                 on: Networking.wifiEnabled
                                 icon: on ? "\u{F05A9}" : "\u{F05AA}"
@@ -163,13 +163,13 @@ PanelWindow {
                         }
                     }
 
-                    // 開關鈕：四欄填滿寬度、欄距 12，邊緣和間距都和上面的膠囊一致
+                    // 圓形開關：直徑＝一格，四格一排、間距＝方格網間距；和上面跨兩格的膠囊共用同一組欄線
                     Grid {
                         id: tiles
                         width: parent.width
                         columns: 4
-                        columnSpacing: 12
-                        rowSpacing: 12
+                        columnSpacing: Theme.ccGap
+                        rowSpacing: Theme.ccGap
                         Tile { icon: "\u{F009B}"; name: "dnd"; on: Theme.state.dnd; onClicked: Theme.state.dnd = !Theme.state.dnd }
                         Tile { icon: "\u{F0594}"; name: "night"; on: Sys.night; onClicked: Sys.toggleNight() }
                         Tile { icon: "\u{F001D}"; name: "airplane"; on: Sys.air; onClicked: Sys.toggleAir() }
@@ -194,7 +194,7 @@ PanelWindow {
                         id: mini
                         visible: !!Media.player
                         width: parent.width
-                        height: 86
+                        height: Theme.ccUnit // 一格高
                         radius: Theme.cardR // 面板裡的卡片；封面圓角自動 = 24 − 12 = 12
                         color: Theme.s2
 
@@ -226,7 +226,7 @@ PanelWindow {
                             id: mart
                             x: 12
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 62; height: 62
+                            width: mini.height - 2 * x; height: width // 上下左都離 12
                             radius: mini.radius - x
                             color: Theme.s3
                             Icon { anchors.centerIn: parent; visible: cover.status !== Image.Ready; text: "\u{F075A}"; color: Theme.grey }
@@ -376,49 +376,41 @@ PanelWindow {
         property string name
         property string sub
         signal clicked
-        width: (col.width - 12) / 2
-        height: 76
-        radius: Theme.corner(38)
+        // 跨兩格：寬 2 格＋間距、高 1 格（和圓形開關同高）
+        width: 2 * Theme.ccUnit + Theme.ccGap
+        height: Theme.ccUnit
+        radius: height / 2
         color: on ? Theme.fg : Theme.s2
         Behavior on color { ColorAnimation { duration: Theme.t } }
         // 整顆膠囊的回饋層：放第一個，在圓形和文字下面
         StateLayer { tint: pill.on ? Theme.ink : Theme.fg }
         Rectangle {
             id: pi
-            x: 12
+            x: 14
             anchors.verticalCenter: parent.verticalCenter
-            width: 52
-            height: 52
-            radius: 26
+            width: pill.height - 2 * x // 同心：離邊 14，直徑 56
+            height: width
+            radius: width / 2
             color: pill.on ? Theme.ink : Theme.s3
             Icon { anchors.centerIn: parent; text: pill.icon; font.pixelSize: 22 }
             // 圓形是開關：自己一層回饋，滑過時比整顆膠囊更明顯
             StateLayer { tint: Theme.fg }
         }
         Column {
-            anchors { left: pi.right; leftMargin: 12; right: chev.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
-            Text { text: pill.name; font { family: Theme.ui; pixelSize: 16; weight: Font.DemiBold } color: pill.on ? Theme.ink : Theme.fg }
+            anchors { left: pi.right; leftMargin: 12; right: parent.right; rightMargin: pi.x; verticalCenter: parent.verticalCenter } // 右邊留白＝圓形離左邊的距離
+            Text { width: parent.width; elide: Text.ElideRight; text: pill.name; font { family: Theme.ui; pixelSize: 15; weight: Font.DemiBold } color: pill.on ? Theme.ink : Theme.fg }
             Text {
                 width: parent.width
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
                 text: pill.sub
                 visible: text !== ""
-                font { family: Theme.mono; pixelSize: 11; letterSpacing: 0.9; capitalization: Font.AllUppercase }
+                font { family: Theme.ui; pixelSize: 12 }
                 color: pill.on ? Theme.ink : Theme.fg
-                opacity: 0.6
+                opacity: 0.65
             }
         }
-        Icon {
-            id: chev
-            anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter }
-            text: "\u{F0140}"
-            font.pixelSize: 18
-            color: pill.on ? Theme.ink : Theme.fg
-            opacity: pill.picked ? 1 : 0.4
-            rotation: pill.picked ? 180 : 0
-            Behavior on rotation { NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
-        }
+        // 不放展開箭頭：膠囊只有兩格寬，名稱需要空間；點名稱那側就會展開清單（同 iOS）
         // 照 iPhone 控制中心：點左邊圓形圖示＝開關；點膠囊其他地方（名稱、箭頭）＝展開清單。右鍵也是展開清單
         TapHandler {
             onTapped: ep => {
@@ -439,16 +431,16 @@ PanelWindow {
         property string icon
         property string name
         signal clicked
-        // 按鈕填滿欄寬（iOS／Android 快速設定的做法）：四欄、欄距 12，和上面兩顆膠囊同一套形狀與間距
-        width: (col.width - 3 * 12) / 4
-        spacing: 8
+        // 圓形＝一格（iOS 18 控制中心的 1×1 圓形模組）
+        width: Theme.ccUnit
+        spacing: 6
         Rectangle {
-            width: parent.width
-            height: 56
+            width: Theme.ccUnit
+            height: Theme.ccUnit
             radius: height / 2
             color: tile.on ? Theme.fg : Theme.s2
             Behavior on color { ColorAnimation { duration: Theme.t } }
-            Icon { anchors.centerIn: parent; text: tile.icon; font.pixelSize: 24; color: tile.on ? Theme.ink : Theme.fg }
+            Icon { anchors.centerIn: parent; text: tile.icon; font.pixelSize: 26; color: tile.on ? Theme.ink : Theme.fg }
             TapHandler { onTapped: { root.pin(); tile.clicked(); } }
             TapHandler { acceptedButtons: Qt.RightButton; onTapped: { root.pin(); tile.menu(); } }
             StateLayer { tint: tile.on ? Theme.ink : Theme.fg }
@@ -463,8 +455,8 @@ PanelWindow {
         signal moved(real v)
         readonly property real shown: area.pressed ? area.v : value
         width: col.width
-        height: 54
-        radius: Theme.corner(27)
+        height: Math.round(Theme.ccUnit * 2 / 3) // 56
+        radius: height / 2
         color: Theme.s2
         // 空的部分：一條細線（glyph 原本是一排點）
         Rectangle {
@@ -479,7 +471,7 @@ PanelWindow {
         Rectangle {
             width: Math.max(height, sl.width * sl.shown)
             height: parent.height
-            radius: Theme.corner(27)
+            radius: height / 2
             color: Theme.fg
             Icon { x: 18; anchors.verticalCenter: parent.verticalCenter; text: sl.icon; font.pixelSize: 21; color: Theme.ink }
         }
@@ -487,7 +479,7 @@ PanelWindow {
             anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
             width: val.width + 16
             height: val.height + 8
-            radius: Theme.inner(27, (54 - height) / 2) // 同心：滑桿圓角 27 − 上下間距
+            radius: Theme.inner(sl.radius, (sl.height - height) / 2) // 同心：滑桿圓角 − 上下間距
             color: Theme.s2
             Lb { id: val; anchors.centerIn: parent; text: Math.round(sl.shown * 100) }
         }
