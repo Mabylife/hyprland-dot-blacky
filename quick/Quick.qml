@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Bluetooth
 import Quickshell.Networking
@@ -173,29 +174,67 @@ PanelWindow {
                     Slider { icon: "\u{F00E0}"; visible: Sys.hasBri; value: Sys.bri; onMoved: v => Sys.setBri(v) }
                     Slider { icon: Sys.muted ? "\u{F075F}" : "\u{F057E}"; value: Sys.muted ? 0 : Sys.vol; onMoved: v => Sys.setVol(v) }
 
-                    // мини-плеер
+                    // 迷你播放器：高 86、圓角 30。內外圓角同心——封面離邊 12，所以封面圓角 30 − 12 = 18；
+                    // 右邊「下一首」的圓形回饋區直徑 38，上下各留 24，右邊也留 24。背景是模糊的封面，跟著卡片的圓角裁切
                     Rectangle {
+                        id: mini
                         visible: !!Media.player
                         width: parent.width
                         height: 86
                         radius: Theme.corner(30)
                         color: Theme.s2
+
+                        // 模糊封面背景（照 Caelestia / iOS 的播放卡片），上面疊一層卡片色讓字看得清楚
+                        Item {
+                            anchors.fill: parent
+                            visible: cover.status === Image.Ready
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                maskEnabled: true
+                                maskSource: miniMask
+                                maskThresholdMin: 0.5
+                                maskSpreadAtMin: 1
+                            }
+                            Image {
+                                anchors.fill: parent
+                                fillMode: Image.PreserveAspectCrop
+                                source: Media.player?.trackArtUrl ?? ""
+                                asynchronous: true
+                                layer.enabled: true
+                                layer.effect: MultiEffect { blurEnabled: true; blur: 1; blurMax: 48; saturation: 0.15 }
+                            }
+                            Rectangle { anchors.fill: parent; color: Theme.s2; opacity: 0.72 }
+                        }
+                        Rectangle { id: miniMask; anchors.fill: parent; radius: mini.radius; visible: false; layer.enabled: true }
+
+                        // 封面：點了打開播放器（MPRIS raise）
                         Rectangle {
                             id: mart
                             x: 12
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 62; height: 62; radius: 14
+                            width: 62; height: 62
+                            radius: mini.radius - x
                             color: Theme.s3
-                            clip: true
                             Icon { anchors.centerIn: parent; visible: cover.status !== Image.Ready; text: "\u{F075A}"; color: Theme.grey }
-                            Image { id: cover; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; source: Media.player?.trackArtUrl ?? ""; asynchronous: true }
+                            Image {
+                                id: cover
+                                anchors.fill: parent
+                                fillMode: Image.PreserveAspectCrop
+                                source: Media.player?.trackArtUrl ?? ""
+                                asynchronous: true
+                                layer.enabled: true
+                                layer.effect: MultiEffect { maskEnabled: true; maskSource: artMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
+                            }
+                            Rectangle { id: artMask; anchors.fill: parent; radius: mart.radius; visible: false; layer.enabled: true }
+                            TapHandler { enabled: !!Media.player?.canRaise; onTapped: { Media.player.raise(); root.close(); } }
+                            StateLayer { visible: !!Media.player?.canRaise }
                         }
                         Column {
                             anchors { left: mart.right; leftMargin: 16; right: mctl.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
                             Text { textFormat: Text.PlainText; width: parent.width; elide: Text.ElideRight; text: Media.player?.trackTitle || "Nothing playing"; font { family: Theme.ui; pixelSize: 16; weight: Font.DemiBold } color: Theme.fg }
                             Text { textFormat: Text.PlainText; width: parent.width; elide: Text.ElideRight; text: Media.player?.trackArtist ?? ""; font { family: Theme.ui; pixelSize: 13 } color: Theme.grey }
                         }
-                        Controls { id: mctl; anchors { right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter } size: 20; play: 44 }
+                        Controls { id: mctl; anchors { right: parent.right; rightMargin: (mini.height - 20 * 1.9) / 2; verticalCenter: parent.verticalCenter } size: 20; play: 44 }
                     }
 
                     Item {
