@@ -181,7 +181,8 @@ PanelWindow {
                 color: Theme.s3
             }
 
-            // 狀態圖示：wifi、藍牙、聲音（滾輪調音量）、通知、電池，點了開控制中心。順序在 Theme.state.bar
+            // 狀態圖示：Wi-Fi、藍牙、聲音、電池滑過出懸浮選單（不用點）；通知是唯一要點的——點了開控制中心，
+            // 所以只有它滑過有底色、游標是手指。順序在 Theme.state.bar
             Pile {
                 id: status
                 x: root.vert ? (parent.width - width) / 2 : parent.width - width - 22
@@ -198,8 +199,10 @@ PanelWindow {
                         visible: !!comp && (modelData !== "battery" || root.bat.isLaptopBattery)
                         width: root.vert ? 52 : Math.max(46, ld.width + 22)
                         height: root.vert ? Math.max(42, ld.height + 20) : 52
-                        // 滑過時的圓角底色
+                        // 只有「通知」是點了才有功能（開控制中心），滑過給它圓角底色當作可點的提示
+                        readonly property bool clickable: modelData === "notes"
                         Rectangle {
+                            visible: part.clickable
                             anchors.fill: parent
                             radius: Math.min(width, height) / 2
                             color: Theme.s2
@@ -207,11 +210,11 @@ PanelWindow {
                             Behavior on opacity { NumberAnimation { duration: 150 } }
                         }
                         Loader { id: ld; anchors.centerIn: parent; sourceComponent: part.comp }
-                        TapHandler { onTapped: root.trayClicked() }
+                        TapHandler { enabled: part.clickable; onTapped: root.trayClicked() }
                         // Wi-Fi、藍牙：Wi-Fi／藍牙選單；聲音：音訊選單；電池：電量與電源模式卡片
                         HoverHandler {
                             id: hov
-                            cursorShape: Qt.PointingHandCursor
+                            cursorShape: part.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
                             onHoveredChanged: {
                                 if (part.modelData === "wifi" || part.modelData === "bluetooth") root.statusHover(part.modelData === "wifi" ? "wifi" : "bt", part, hovered);
                                 else if (part.modelData === "sound") root.audioHover(part, hovered);

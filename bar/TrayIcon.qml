@@ -14,7 +14,7 @@ Item {
     readonly property bool hovered: hov.hovered
     signal menuRequested // 右鍵：選單釘住，不會因為滑開而收起
 
-    // 感應區橫跨 bar 寬（照 Caelestia），圖示 20 置中；滑過有圓角底色
+    // 感應區橫跨 bar 寬（照 Caelestia），圖示 20 置中
     implicitWidth: 52
     implicitHeight: 40
 
@@ -30,13 +30,6 @@ Item {
         return icon;
     }
 
-    Rectangle {
-        anchors.fill: parent
-        radius: height / 2
-        color: Theme.s2
-        opacity: hov.hovered ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 150 } }
-    }
     IconImage {
         id: img
         anchors.centerIn: parent
