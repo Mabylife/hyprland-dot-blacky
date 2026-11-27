@@ -1,7 +1,7 @@
 import QtQuick
 import qs
 
-// сегментная шкала — полоски Glyph: горит доля f. vertical — снизу вверх
+// 分段條：亮起比例 f 的那幾段；vertical 時由下往上
 Grid {
     id: root
 

@@ -5,37 +5,37 @@ import Quickshell.Networking
 import qs
 import qs.components
 
-// список под пилюлями (правый клик по Wi-Fi/Bluetooth). Сети: клик подключает и отключает, новая защищённая — строка пароля.
-// Устройства: связанные клик соединяет и разрывает, чужие — знакомит (pair). Ищет, только пока список открыт
+// Wi-Fi／藍牙清單（控制中心膠囊、bar 的選單共用）。網路：點了連線／中斷，沒存過的加密網路會出現密碼欄。
+// 裝置：已配對的點了連線／中斷，沒配對的點了配對。只有清單開著時才掃描
 Rectangle {
     id: root
-    property string kind // "wifi" | "bt" | "" — закрыт
-    signal touched       // любой клик внутри — панель приколота
+    property string kind // "wifi" | "bt" | ""（關閉）
+    signal touched       // 點了清單裡任何東西（控制中心會因此固定不收）
     signal portalRequested
 
     readonly property bool open: kind === "wifi" || kind === "bt"
-    // что показано: закрыли — остаётся, пока список сжимается (Quick), иначе он пустел бы сразу
+    // 目前顯示哪一種：關閉時保留，讓清單收合的動畫期間內容不會突然清空
     property string shown
     onVisibleChanged: if (!visible) shown = ""
     readonly property bool isWifi: shown === "wifi"
     readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
     readonly property var bt: Bluetooth.defaultAdapter
     readonly property bool on: isWifi ? Networking.wifiEnabled : bt?.enabled ?? false
-    // сеть со страницей входа: сам портал (и снятие vpn) открывает Vpn, здесь — открыть его снова, если вкладку закрыли
+    // 需要登入頁的網路：點已連線的那一列會重新打開登入頁
     readonly property bool portal: Networking.connectivity === NetworkConnectivity.Portal
 
-    property var ask: null // сеть, которой нужен пароль
+    property var ask: null // 要輸入密碼的網路
     // 要忘記的網路／裝置：破壞性動作放第二層（「⋯」或右鍵）＋確認，照 iOS／macOS 的做法
     property var confirm: null
-    // доверие — когда знакомство состоялось, не до: доверенному BlueZ пускает входящие подключения без спроса, и отменённое
-    // знакомство с чужим «наушником» оставляло бы его доверенным. Доверенный сам переподключается (наушники из кейса)
+    // 配對成功後才設為信任，不是之前：BlueZ 讓信任的裝置不經詢問就能連進來，若取消配對
+    // 的陌生「耳機」先被信任就危險了。信任後會自動重連（例如耳機從盒子拿出來）
     property var pend: null
     Connections {
         target: root.pend
         function onPairedChanged() { if (root.pend.paired) { root.pend.trusted = true; root.pend = null; } }
     }
     property string err
-    // kind, не open: привязка open к этому сигналу может быть ещё не пересчитана, и первое открытие показывало bluetooth
+    // 用 kind 而不是 open：open 對這個訊號的綁定可能還沒更新，第一次打開會顯示成藍牙
     onKindChanged: { if (kind === "wifi" || kind === "bt") shown = kind; ask = null; confirm = null; err = ""; fl.contentY = 0; }
     onAskChanged: {
         pw.clear();
@@ -59,10 +59,10 @@ Rectangle {
     Timer { id: rescanT; interval: 4000; onTriggered: root.rescanning = false }
     readonly property int btConnected: devs.filter(d => d.connected).length
 
-    // своя сверху, дальше сохранённые, дальше по силе. Пока вводят пароль — только та сеть: пересортировка не съест набранное
+    // 排序：已連線 → 已存過 → 訊號強。輸入密碼時只留那一個網路，重新排序才不會吃掉打到一半的字
     readonly property var nets: !isWifi || !wifi ? [] : wifi.networks.values.filter(n => n.name)
         .sort((a, b) => b.connected - a.connected || b.known - a.known || b.signalStrength - a.signalStrength).slice(0, 20) // 照 Caelestia 列全部（上限 20，超出可捲動）
-    // безымянные (только адрес) — шум эфира
+    // 沒有名字（只有位址）的裝置是雜訊，不列
     readonly property var devs: shown !== "bt" || !bt ? [] : bt.devices.values.filter(d => d.paired || d.deviceName)
         .sort((a, b) => b.connected - a.connected || b.paired - a.paired).slice(0, 20)
     readonly property var rows: !on ? [] : ask ? [ask] : confirm ? [confirm] : isWifi ? nets : devs
@@ -75,7 +75,7 @@ Rectangle {
     function btIcon(i) {
         return /audio|head/.test(i) ? "\u{F02CB}" : /mouse/.test(i) ? "\u{F037D}" : /keyboard/.test(i) ? "\u{F030C}" : /phone/.test(i) ? "\u{F03F2}" : "\u{F00AF}";
     }
-    // ponytail: enterprise (EAP) сюда не пролезет — только psk; понадобится — nmcli в demonshot Settings
+    // 企業網路（EAP）不支援，只支援 PSK 密碼；需要時用 nm-connection-editor
     function tap(o) {
         touched();
         err = "";
@@ -92,7 +92,7 @@ Rectangle {
         ask = o;
     }
 
-    // потолок задаёт Quick: выше — список листается, а не выталкивает панель за экран
+    // 高度上限由外層決定：超過就在清單裡捲動，不把面板撐出螢幕
     property real max: Infinity
     // 同心圓角由外往內：外框 28、內距 12 → 每一列 16 → 列裡的圖示（離列邊 6）10，圖示是圓角方形
     readonly property real pad: 12
@@ -192,7 +192,7 @@ Rectangle {
                             text: root.isWifi ? root.bars(row.o) : root.btIcon(row.o.icon)
                             font.pixelSize: 19
                             color: row.on ? Theme.ink : Theme.fg
-                            // идёт соединение — иконка дышит
+                            // 連線中：圖示呼吸閃爍
                             SequentialAnimation on opacity {
                                 running: row.busy
                                 loops: Animation.Infinite
@@ -240,10 +240,10 @@ Rectangle {
                             root.tap(row.o);
                         }
                     }
-                    // правый клик по сохранённой — забыть
+                    // 右鍵（已存的網路／已配對的裝置）：進到忘記確認
                     // 右鍵：同「⋯」，進到忘記確認
                     TapHandler { acceptedButtons: Qt.RightButton; onTapped: { root.touched(); if (row.forgettable) root.confirm = row.o; } }
-                    // нет пароля или он не тот — NM просит секрет: снова строка пароля
+                    // NM 要求密鑰（沒有密碼或密碼錯）：重新出現密碼欄
                     Connections {
                         target: root.isWifi ? row.o : null
                         ignoreUnknownSignals: true

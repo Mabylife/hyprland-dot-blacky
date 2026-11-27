@@ -20,21 +20,21 @@ PanelWindow {
 
     signal trayClicked
 
-    readonly property bool vert: Theme.state.barAt !== "top" // всё, кроме top (и неизвестное), — слева
+    readonly property bool vert: Theme.state.barAt !== "top" // top 以外（包括不認得的值）都放左邊
     anchors { left: true; right: !vert; top: true; bottom: vert }
-    implicitWidth: Math.ceil(78 * Theme.s)  // сбоку
-    implicitHeight: Math.ceil(78 * Theme.s) // сверху
+    implicitWidth: Math.ceil(78 * Theme.s)  // 在左邊時的寬度
+    implicitHeight: Math.ceil(78 * Theme.s) // 在上方時的高度
     color: "transparent"
     WlrLayershell.namespace: "blacky-bar"
 
     readonly property int active: Hyprland.focusedWorkspace?.id ?? 0
-    // шесть точек, больше — если занят или открыт дальний
+    // 至少 5 個工作區（同 waybar 的 persistent-workspaces），有視窗或切到更後面的就多顯示
     readonly property int count: Math.min(10, Math.max(5, active, ...Hyprland.workspaces.values.filter(w => w.toplevels.values.length).map(w => w.id)))
     readonly property var top: ToplevelManager.activeToplevel
     readonly property var bat: UPower.displayDevice
     readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
 
-    // hyprland 0.56 с lua: dispatch принимает lua-выражение
+    // Hyprland 0.56 起是 Lua 設定：dispatch 接受 Lua 運算式
     function go(ws) { Hyprland.dispatch(`hl.dsp.focus({ workspace = "${ws}" })`); }
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
@@ -42,7 +42,7 @@ PanelWindow {
     DesignScale {
         Rectangle {
             id: pill
-            x: 14 // от краёв экрана
+            x: 14 // 離螢幕邊緣
             y: 14
             width: root.vert ? 64 : parent.width - 28
             height: root.vert ? parent.height - 28 : 64
@@ -81,7 +81,7 @@ PanelWindow {
                 TapHandler { onTapped: Quickshell.execDetached(["xdg-open", "https://mabylife.github.io/readme/"]) }
             }
 
-            // воркспейсы: текущий вытягивается в белую пилюлю, занятые серые, пустые — линия
+            // 工作區：目前的拉長成實心膠囊、有視窗的是實心圓點、空的是淡色圓圈
             BarStack {
                 id: ws
                 x: root.vert ? (parent.width - width) / 2 : mark.x + mark.width + 24
@@ -111,7 +111,7 @@ PanelWindow {
                 }
             }
 
-            // заголовок окна: от воркспейсов до часов, сбоку — повёрнутый
+            // 視窗標題：工作區到時鐘之間；bar 在左邊時轉 90 度
             Item {
                 id: title
                 x: root.vert ? (parent.width - width) / 2 : ws.x + ws.width + 24
@@ -234,7 +234,7 @@ PanelWindow {
     }
     readonly property var parts: ({ layout: layoutC, wifi: wifiC, bluetooth: btC, sound: soundC, notes: notesC, battery: batC })
     Component { id: layoutC; Caption { text: Sys.layout; px: 10 } }
-    // сеть: две дуги и точка, концы круглые, как у батареи; выключен — косая черта
+    // Wi-Fi 圖示：兩段弧＋一點，端點圓頭（和電池一致）；關閉時加一條斜線
     Component {
         id: wifiC
         Shape {
@@ -280,7 +280,7 @@ PanelWindow {
             color: Notes.list.length ? Theme.fg : Theme.grey
         }
     }
-    // слева батарея стоит, заряд растёт снизу; сверху — лежит, растёт слева. На зарядке — молния первой, заливка дышит, пока заряжается
+    // 電池：bar 在左邊時直立、電量由下往上；在上方時橫放、由左往右。充電時前面有閃電，填色會呼吸
     Component {
         id: batC
         BarStack {
@@ -288,8 +288,8 @@ PanelWindow {
             spacing: 8
             readonly property bool ac: !UPower.onBattery
             readonly property bool charging: root.bat.state === UPowerDeviceState.Charging
-            // дыхание шагом 20 кадров/с, как шар в home/Back: анимация гнала бы бар на каждом vsync (120 Гц) все часы
-            // зарядки. Косинус с периодом 2,2 с — те же два InOutSine по 1,1 с
+            // 呼吸用每秒 20 格更新：用動畫的話，充電期間 bar 會在每個 vsync（120Hz）都重畫。
+            // 週期 2.2 秒的餘弦，等同兩段各 1.1 秒的 InOutSine
             property real phase: 0
             readonly property real pulse: charging ? 0.675 + 0.325 * Math.cos(phase * Math.PI / 1.1) : 1
             Timer { running: batc.charging; interval: 50; repeat: true; onTriggered: batc.phase = (batc.phase + 0.05) % 2.2; onRunningChanged: batc.phase = 0 }
@@ -310,7 +310,7 @@ PanelWindow {
                     opacity: batc.pulse
                 }
             }
-            // ширина — под «100»: сверху трей прижат вправо, 99 → 100 сдвигал бы всё левее
+            // 寬度以「100」為準：數字從 99 變 100 時旁邊的東西才不會被推動
             Caption { width: full.implicitWidth; horizontalAlignment: Text.AlignHCenter; text: Math.round(root.bat.percentage * 100); px: 10 }
             Caption { id: full; visible: false; text: "100"; px: 10 }
         }

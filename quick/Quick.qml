@@ -19,11 +19,11 @@ PanelWindow {
     signal portalRequested
 
     property bool open: false
-    // peeked — открыта наведением на правый край (Hot): клавиатуру не забирает, курсор ушёл с панели — закрывается сама
+    // peeked：滑到右緣探出來的（EdgeHover）。不搶鍵盤，游標離開面板就自己收起
     property bool peeked: false
     function toggle() { peeked = false; open = !open; }
     function close() { open = false; }
-    // клик внутри — панель приколота: дальше закрывается как обычно (esc, мимо), наведение её больше не решает
+    // 在面板裡點一下＝固定：之後照一般方式關閉（Esc、點外面），不再因游標離開而收起
     function pin() { peeked = false; }
     function peek() {
         if (open) return;
@@ -33,8 +33,8 @@ PanelWindow {
     // 展開的清單："wifi" | "bt"（在兩顆膠囊下面），"" 是沒有
     property string pick: ""
     onOpenChanged: if (!open) pick = ""
-    // курсор 500мс вне панели и полосы Hot — закрываем. seen: Hyprland не отдаёт курсор свежей поверхности, пока мышь не сдвинется —
-    // до первого движения неизвестно, где он, и панель ждёт (иначе у неподвижного курсора открывалась и тут же закрывалась)
+    // 游標離開面板和右緣感應條 500ms 就收起。seen：游標還沒動之前，Hyprland 不會告訴新視窗游標在哪，
+    // 所以要等第一次移動（否則游標沒動時，面板會一打開就立刻收起）
     Timer { interval: 500; running: root.open && root.peeked && seen.hovered && !keep.hovered && !edge.hovered; onTriggered: root.close() }
 
     property real t: open ? 1 : 0
@@ -64,9 +64,9 @@ PanelWindow {
     DesignScale {
         id: stage
         HoverHandler { id: seen }
-        // зона наведения: панель и полоса до края экрана — курсор у самого края не считается «ушёл», иначе она закрылась бы
-        // и тут же открылась. Панель внутри зоны, а не соседом: HoverHandler кнопки (клетки режимов, строки Picker) гасит
-        // наведение соседа под собой, а предка — нет
+        // 感應範圍：面板＋到螢幕邊緣的那一條，游標貼著邊緣不算離開（否則會一收起又立刻打開）。
+        // 面板放在這個範圍裡面、而不是旁邊：按鈕的 HoverHandler（開關、清單列）會蓋掉同層的滑過偵測，
+        // 但不會蓋掉上層的
         Item {
             anchors { right: parent.right; bottom: parent.bottom }
             width: panel.width + panel.anchors.rightMargin
@@ -83,7 +83,7 @@ PanelWindow {
                 border { width: 1; color: Theme.s2 }
                 focus: true
                 Keys.onEscapePressed: root.close()
-                MouseArea { anchors.fill: parent } // клик по панели не закрывает
+                MouseArea { anchors.fill: parent } // 點面板本身不會關掉
 
                 Column {
                     id: col
@@ -142,7 +142,7 @@ PanelWindow {
                                 onMenu: root.pick = picked ? "" : "bt"
                             }
                         }
-                        // список выезжает высотой, как уведомления. Отступ над ним — внутри: Column вставил бы свой рывком
+                        // 清單用高度展開（和通知一樣）。上方的間距放在裡面：放在 Column 會讓它瞬間跳出來
                         Item {
                             width: parent.width
                             height: picker.open ? picker.height + 12 : 0
@@ -156,7 +156,7 @@ PanelWindow {
                                 kind: root.pick
                                 onTouched: root.pin()
                                 onPortalRequested: root.portalRequested()
-                                // потолок — экран минус остальная панель (уведомления сожмутся до нуля): шесть сетей не выталкивают шапку за экран
+                                // 高度上限＝螢幕減掉面板其他部分（通知會被壓縮到 0）：網路很多時也不會把上方擠出螢幕
                                 max: stage.height - 28 - 2 * Theme.panelPad - 12 - pills.height - toggles.spacing - tiles.height
                                     - col.children.filter(c => c.visible && c !== toggles && c !== notes).reduce((s, c) => s + c.height + col.spacing, 0)
                             }
@@ -268,13 +268,13 @@ PanelWindow {
                         }
                     }
 
-                    // карточки уведомлений, свежие сверху; не влезли — листаются
+                    // 通知卡片，新的在上；放不下就捲動
                     ListView {
                         id: notes
                         width: parent.width
                         height: Math.max(0, Math.min(shown, stage.height - 28 - 44 - y))
                         visible: shown > 0
-                        // плавно — по контенту (clear all, dismiss); потолок сразу: Picker или плеер выше не выталкивают шапку за экран
+                        // 高度隨內容平滑變化（clear all、dismiss）；上限立刻生效：上面的清單或播放器不會把上方擠出螢幕
                         property real shown: contentHeight
                         Behavior on shown { enabled: true; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
                         clip: true
@@ -330,8 +330,8 @@ PanelWindow {
                                     color: Theme.grey
                                 }
                             }
-                            // клик — действие по умолчанию (если есть) и убрать. invoke() сам закрывает уведомление, а с ним
-                            // и эту карточку — дальше только через свою ссылку, и dismiss, лишь если ещё живо
+                            // 點擊＝執行預設動作（如果有）並移除。invoke() 會自己關掉通知，連帶這張卡片也消失——
+                            // 之後只能用自己存的參照，而且只在它還存在時才 dismiss
                             TapHandler {
                                 onTapped: {
                                     root.pin();
@@ -346,7 +346,7 @@ PanelWindow {
             }
         }
     }
-    // полоса Hot: панель ложится поверх неё, курсор на ней держит панель, как и сама панель
+    // 右緣感應條：面板疊在它上面，游標在它上面也算在面板裡
     Item {
         anchors { right: parent.right; bottom: parent.bottom }
         width: 2
@@ -354,7 +354,7 @@ PanelWindow {
         HoverHandler { id: edge }
     }
 
-    // круглая кнопка в шапке
+    // 標題列的圓形按鈕
     component Round: Rectangle {
         property string icon
         signal clicked
@@ -422,7 +422,7 @@ PanelWindow {
         }
         TapHandler { acceptedButtons: Qt.RightButton; onTapped: { root.pin(); pill.menu(); } }
     }
-    // круглая плитка 68: вкл — белый круг. Правый клик — menu (у record — настройки записи), открыто — подпись белая
+    // 圓形開關：開＝實心（fg）。右鍵＝menu，展開時名稱變亮
     component Tile: Column {
         id: tile
         property bool on
@@ -447,7 +447,7 @@ PanelWindow {
         }
         Caption { anchors.horizontalCenter: parent.horizontalCenter; text: tile.name; px: 10; color: tile.picked ? Theme.fg : Theme.grey }
     }
-    // слайдер: залитая часть — белая пилюля с иконкой, пустая — ряд точек
+    // 滑桿：已填滿的部分是實心膠囊＋圖示，空的部分是細線
     component Slider: Rectangle {
         id: sl
         property real value
@@ -492,15 +492,15 @@ PanelWindow {
             anchors.fill: parent
             preventStealing: true
             function set(x) { v = Math.max(0, Math.min(1, x / width)); sl.moved(v); }
-            // pin на отпускании: в панели, открытой наведением, он отдаёт ей клавиатуру (None → Exclusive), и Hyprland на это
-            // отпускает все кнопки мыши — первый drag после peek доезжал до точки клика и обрывался
+            // 放開時才固定：從右緣探出的面板一固定就會拿到鍵盤（None → Exclusive），Hyprland 這時會
+            // 放掉所有滑鼠按鍵——探出後的第一次拖曳會拖到點擊處就中斷
             onPressed: e => set(e.x)
             onPositionChanged: e => set(e.x)
             onReleased: root.pin()
-            // колесо: засечка — 5 %, тачпад (у него фаза жеста, у колеса нет) вчетверо медленнее, иначе свайп — полшкалы.
-            // Копим до 2 %: мелкие шаги тачпада съедает округление подсветки, и каждый пускал бы brightnessctl.
-            // Без pin: прокрутка — не клик, панель с края закрывается сама и клавиатуру не берёт. Направление — пальцев,
-            // как у Slider в Qt: natural scroll (inverted) не разворачивает, вправо и от себя — больше
+            // 滾輪：一格＝5%；觸控板（有手勢階段，滾輪沒有）慢 4 倍，否則一滑就半條。
+            // 累積到 2% 才送：觸控板的小步會被亮度的四捨五入吃掉，而且每步都會呼叫 brightnessctl。
+            // 不固定面板：捲動不是點擊，探出的面板照樣自己收起、不搶鍵盤。方向跟手指一致，
+            // 同 Qt 的 Slider：自然捲動（inverted）不反轉，往右、往前推＝變大
             onWheel: e => {
                 wacc += (e.inverted ? -1 : 1) * (e.angleDelta.y || -e.angleDelta.x) / 120 * 0.05 * (e.phase === Qt.NoScrollPhase ? 1 : 0.25);
                 if (Math.abs(wacc) < 0.02)

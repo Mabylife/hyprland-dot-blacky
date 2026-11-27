@@ -2,7 +2,7 @@ import QtQuick
 import qs
 import qs.services
 
-// назад · play (красный круг — «живое») · вперёд
+// 上一首 · 播放（強調色圓形）· 下一首
 Row {
     id: root
 

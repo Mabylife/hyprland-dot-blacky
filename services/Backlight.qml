@@ -5,24 +5,24 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import QtQuick
 
-// подсветка экрана, как в caelestia — устройство не зашито: то, что берёт brightnessctl по умолчанию (первое backlight).
-// Значение — из sysfs: inotify на нём молчит, но запись в brightness шлёт uevent change — ждём его от udev, а не опрашиваем.
-// Нет подсветки (настольный ПК) — dev пустой, value 0. ponytail: внешние мониторы по DDC (ddcutil, как у caelestia) — нет
+// 螢幕亮度（做法同 Caelestia）：不寫死裝置，用 brightnessctl 預設的那個（第一個 backlight）。
+// 數值讀 sysfs：檔案本身不會觸發 inotify，但寫入亮度會送 uevent change，所以等 udev 通知，不用輪詢。
+// 沒有背光（桌機）時 dev 是空的、value 為 0。外接螢幕的 DDC 亮度（ddcutil）沒有做
 Singleton {
     id: root
 
-    property string dev: ""       // /sys/class/backlight/<имя>
+    property string dev: ""       // /sys/class/backlight/<名稱>
     property real value: 0        // 0…1
-    property int steps: 20        // делений шкалы для клавиш; glyph ставит из настроек (Sys)
-    signal moved()                // каждый uevent, даже если значение то же (клавиша на максимуме) — для OSD
+    property int steps: 20        // 按鍵調整的分格數（Sys 從設定帶入）
+    signal moved()                // 每次 uevent 都送（就算數值沒變，例如已經最亮還按），給 OSD 用
 
     function read() {
         cur.reload();
         const v = parseInt(cur.text());
         if (!isNaN(v)) value = v / (parseInt(max.text()) || 1);
     }
-    // value ставим сразу, не ждём brightnessctl и uevent; пока свои записи в пути, их uevent'ы не читаем — sync сверит потом
-    // сырым числом, не процентом: округление до % сбивало бы сетку step() (81 % → вверх → 99, не 100)
+    // value 立刻更新，不等 brightnessctl 和 uevent；自己的寫入還在途中時不讀那些 uevent，之後再對齊
+    // 用原始數值而不是百分比：四捨五入到 % 會打亂 step() 的分格（81% → 往上 → 99，而不是 100）
     function set(v) {
         const m = parseInt(max.text()) || 0;
         if (!m) return;
@@ -31,8 +31,8 @@ Singleton {
         sync.restart();
         Quickshell.execDetached(["brightnessctl", "-q", "-d", dev.slice(dev.lastIndexOf("/") + 1), "set", String(raw)]);
     }
-    // клавиши: steps делений по корню 4-й степени (20 — как у brightnessctl -e4 5%), внизу шкалы мельче. Шаг от ближайшего
-    // деления, а не от value: иначе дробная ошибка копится (вверх до 399998 вместо 400000)
+    // 按鍵：steps 格，按四次方根分佈（20 格約等於 brightnessctl -e4 5%），低亮度時分得更細。從最近的格子
+    // 起算而不是從 value：否則小數誤差會累積（往上停在 399998 而不是 400000）
     function step(d) {
         set(Math.pow(Math.max(0, Math.min(steps, Math.round(Math.pow(value, 0.25) * steps) + d)) / steps, 4));
         moved();
@@ -44,7 +44,7 @@ Singleton {
     FileView { id: cur; path: root.dev ? root.dev + "/brightness" : ""; blockAllReads: true; printErrors: false }
     FileView { id: max; path: root.dev ? root.dev + "/max_brightness" : ""; blockLoading: true; printErrors: false }
 
-    // brightnessctl -m: «имя,класс,текущее,процент,максимум»
+    // brightnessctl -m 的格式：名稱,類別,目前,百分比,最大
     Process {
         running: true
         command: ["brightnessctl", "-m", "-c", "backlight", "info"]

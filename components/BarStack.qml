@@ -1,9 +1,9 @@
 import QtQuick
 import qs
 
-// бар: столбик у левого края, строка сверху (Theme.state.barAt); по центру поперёк. Только columns — rows Grid считает сам,
-// иначе при смене края columns и rows меняются по очереди и на миг выходит 1×1 («more visible items than rows*columns» в лог).
-// Отдельным файлом, не inline component: новый inline component ломает горячую перезагрузку («is not a type») до рестарта qs.
+// bar 用的排列：bar 在左邊時排成一欄、在上方時排成一列，另一個方向置中。只設 columns，rows 讓 Grid 自己算，
+// 否則換邊時 columns、rows 會先後變動，中間有一瞬間變成 1×1（log 會出現 more visible items than rows*columns）。
+// 寫成獨立檔案而不是 inline component：新增 inline component 會讓熱重載失效（is not a type），要重啟 qs
 Grid {
     readonly property bool vert: Theme.state.barAt !== "top"
     columns: vert ? 1 : 99

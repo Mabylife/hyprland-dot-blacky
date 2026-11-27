@@ -4,15 +4,15 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Notifications
 
-// уведомления: новое — остров сверху и вспышка Glyph, история — карточками в быстрых настройках
+// 通知：新的一則 → 上方小島＋頂端閃光；歷史 → 控制中心的通知卡片
 Singleton {
     id: root
 
     readonly property var list: server.trackedNotifications.values
-    property var times: ({}) // id → когда пришло: у Notification своего времени нет
+    property var times: ({}) // id → 收到的時間（Notification 本身沒有時間）
     signal arrived(var n)
 
-    // прогресс долгих задач — hint value (notify-send -h int:value:64 …): нижняя полоса Glyph
+    // 長時間工作的進度：通知帶 hint value（notify-send -h int:value:64 …）時，顯示在螢幕底部的進度條
     readonly property var task: list.slice().reverse().find(n => n.hints?.value !== undefined) ?? null
 
     NotificationServer {
@@ -37,6 +37,6 @@ Singleton {
         return m < 1 ? "now" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h`;
     }
 
-    // счёт — в состояние: лок пишет «3 notifications»
+    // 未讀數寫進狀態（鎖定畫面等地方會用到）
     onListChanged: if (Theme.state.unread !== list.length) Theme.state.unread = list.length
 }

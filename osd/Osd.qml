@@ -8,19 +8,19 @@ import Quickshell.Wayland
 import qs
 import qs.components
 
-// Glyph: края экрана как светодиоды на спинке, вместо OSD и попапов посреди экрана.
-// Сверху — вспышка на уведомление (у критических красная) и «остров» с ним, справа — громкость/яркость снизу вверх,
-// снизу — прогресс долгих задач (уведомления с hint value) или фокус-таймера (Focus). Гаснут через 3 с
+// 螢幕邊緣的 OSD（概念來自 Nothing 手機背面的 Glyph 燈條），取代畫面中間的彈窗：
+// 上方：新通知時頂端閃一下（緊急的閃紅色）＋通知小島；右邊：音量／亮度由下往上亮起；
+// 下方：長時間工作的進度（帶 hint value 的通知）。3 秒後淡出
 Scope {
     id: root
 
-    // вспышка и остров — под баром, если он сверху и есть на экране в фокусе (там они и встают)
+    // bar 在上方、且在目前的螢幕時，閃光和小島放在 bar 下面
     readonly property bool underBar: Theme.state.barAt === "top" && Theme.scr(Hyprland.focusedMonitor?.name, "bar")
 
-    // ---- справа: громкость и яркость ----
+    // ---- 右邊：音量與亮度 ----
     property string kind: "vol"
     property real value: 0
-    property bool armed: false // первые значения при старте не показываем
+    property bool armed: false // 剛啟動時的第一次數值不顯示
     Timer { running: true; interval: 1500; onTriggered: root.armed = true }
     function level(k, v) {
         if (!armed || !Theme.state.edges) return;
@@ -40,21 +40,21 @@ Scope {
     }
     Timer { id: sideT; interval: 3000; onTriggered: side.shown = false }
 
-    // ---- сверху: новое уведомление — вспышка полосы и плашка в стопку острова ----
-    property var note: null // последнее, для вспышки
-    // стопка: снимки полей (уведомление могут закрыть, пока плашка уходит — объекта уже не будет), сам объект — в refs ради действия
+    // ---- 上方：新通知 → 頂端閃光，並把一張卡片疊進小島 ----
+    property var note: null // 最新一則，用來閃光
+    // 疊放的卡片：存欄位的快照（卡片退場時通知可能已被關掉，物件就不在了），通知物件本身放在 refs，按下時要用它的動作
     ListModel { id: stack }
     property var refs: ({})
     property int seq: 0
     readonly property int most: 4
-    // плашка в стопку: c — { app, summary, body, icon (тема иконок), glyph (nerd font), crit }; ref — уведомление, ради действия
+    // 加一張卡片：c ＝ { app, summary, body, icon（圖示主題名）, glyph（Nerd Font 字元）, crit }；ref ＝ 通知物件（用來執行動作）
     function push(c, ref) {
         root.note = { urgency: c.crit ? NotificationUrgency.Critical : NotificationUrgency.Normal };
         noteT.restart();
         const key = String(++root.seq);
         if (ref) root.refs[key] = ref;
         stack.insert(0, Object.assign({ key, app: "", summary: "", body: "", icon: "", glyph: "", crit: false, leaving: false }, c));
-        // больше most — старейшая из живых уходит
+        // 超過 most 張：最舊的那張退場
         let live = 0;
         for (let i = 0; i < stack.count; i++) if (!stack.get(i).leaving && ++live > root.most) stack.setProperty(i, "leaving", true);
     }
@@ -66,8 +66,8 @@ Scope {
         }
     }
 
-    // ---- питание: зарядку включили/выдернули, зарядилась, садится (15% — предупредить, 5% — красным). Плашкой в остров,
-    // мимо истории уведомлений. armed — не на старте ----
+    // ---- 電源：插上／拔掉充電器、充飽、電量低（15% 提醒、5% 紅色）。以卡片顯示在小島，
+    // 不進通知歷史。armed：剛啟動時不顯示 ----
     readonly property var bat: UPower.displayDevice
     readonly property int pct: Math.round((bat?.percentage ?? 0) * 100)
     property int warned: 100
@@ -126,10 +126,10 @@ Scope {
         }
     }
 
-    // остров: стопка плашек сверху по центру, новые сверху. Белая обводка (критическое — красная), иконка в круге, красная точка.
-    // Каждая — как dynamic island: падает пилюлей, расплывается в плашку, текст проявляется последним; уходит обратно, и её место
-    // схлопывается — нижние подтягиваются. Своя жизнь у каждой 4 с, наведение на стопку держит все.
-    // Окно постоянного размера (под most плашек), мышь ловит только сама стопка
+    // 小島：上方置中的一疊卡片，新的在上。外框（緊急的為紅色）、圓形圖示、最新那張有紅點。
+    // 每張都像動態島：先以膠囊落下、展開成卡片、文字最後才浮現；退場時反過來，原本的位置
+    // 收合、下面的往上補。每張各自停留 4 秒，游標停在這疊上時全部暫停。
+    // 視窗大小固定（可容納 most 張），只有卡片那一疊接收滑鼠
     PanelWindow {
         visible: stack.count > 0
         anchors.top: true
@@ -164,18 +164,18 @@ Scope {
                         required property bool crit
                         required property bool leaving
 
-                        // p 0…1 линейно, у каждой фазы своё ease-out-quart (как glide)
+                        // p 是 0…1 的線性進度，每個階段各自套 ease-out-quart（同 Theme.glide）
                         property real p: 0
                         Component.onCompleted: p = Qt.binding(() => leaving ? 0 : 1)
                         Behavior on p { NumberAnimation { duration: c.leaving ? 450 : 700 } }
                         onPChanged: if (leaving && p <= 0) Qt.callLater(root.forget, key)
                         function ph(a, b) { const x = Math.max(0, Math.min(1, (p - a) / (b - a))); return 1 - Math.pow(1 - x, 4); }
-                        readonly property real drop: ph(0, 0.3)   // пилюля падает
-                        readonly property real grow: ph(0.25, 0.8) // и расплывается в плашку
+                        readonly property real drop: ph(0, 0.3)   // 膠囊落下
+                        readonly property real grow: ph(0.25, 0.8) // 展開成卡片
                         readonly property real full: Math.max(86, txt.height + 32)
 
                         width: 600
-                        height: (40 + (full - 40) * grow + 12) * drop // место в стопке растёт и схлопывается вместе с плашкой
+                        height: (40 + (full - 40) * grow + 12) * drop // 在疊放中佔的高度，和卡片一起展開、收合
                         Timer { running: !c.leaving && !hov.hovered; interval: 4000; onTriggered: root.dismiss(c.key) }
 
                         Rectangle {
@@ -189,7 +189,7 @@ Scope {
                             color: Theme.s1
                             border { width: 1; color: c.crit ? Theme.red : Theme.fg }
 
-                            // содержимое — в полный размер по центру: ширина текста не меняется, пока плашка растёт
+                            // 內容以完整尺寸置中：卡片展開過程中文字寬度不變
                             Item {
                                 anchors.centerIn: parent
                                 width: 600
@@ -240,12 +240,12 @@ Scope {
                                         color: Theme.grey
                                     }
                                 }
-                                // красная точка — только у самой новой: красное на экране одно
+                                // 紅點只標最新的一張：畫面上的紅色只有一處
                                 Rectangle { id: dot; visible: c.index === 0; anchors { right: parent.right; rightMargin: 22; verticalCenter: parent.verticalCenter } width: 12; height: 12; radius: 6; color: Theme.accent }
                             }
 
-                            // клик — действие по умолчанию; плашка уходит, в истории остаётся. Уведомление могли уже закрыть —
-                            // от объекта остаётся пустая обёртка без actions
+                            // 點擊＝執行預設動作；卡片退場，但通知留在歷史。通知可能已被關掉——
+                            // 那時只剩沒有 actions 的空殼
                             TapHandler {
                                 onTapped: {
                                     root.refs[c.key]?.actions?.find(a => a.identifier === "default")?.invoke();
@@ -259,7 +259,7 @@ Scope {
         }
     }
 
-    // ---- справа ----
+    // ---- 右邊 ----
     Edge {
         id: side
         anchors.right: true
@@ -275,14 +275,14 @@ Scope {
             f: root.value
         }
         Tag {
-            vertical: true // у вертикальной полосы и капсула стоит: иконка над числом
+            vertical: true // 直立的條旁邊，數值膠囊也直立：圖示在數字上面
             anchors { right: parent.right; rightMargin: 26; verticalCenter: parent.verticalCenter }
             Icon { text: root.kind === "bri" ? "\u{F00E0}" : Sys.muted ? "\u{F075F}" : "\u{F057E}" }
             Digits { text: Math.round(root.value * 100); font.pixelSize: 30 }
         }
     }
 
-    // ---- снизу: прогресс задачи, без неё — идущий фокус-таймер (одной полосой, без капсулы: висит десятки минут) ----
+    // ---- 下方：工作進度（只有一條，不加數值膠囊） ----
     readonly property var task: Notes.task
     readonly property real progress: task ? Math.max(0, Math.min(100, task.hints.value ?? 0)) / 100 : 0 // blacky：沒有 glyph 的專注計時
     Edge {
@@ -307,7 +307,7 @@ Scope {
         }
     }
 
-    // полоса у края: сквозная для мыши, рисуется в пикселях макета
+    // 貼在螢幕邊緣的條：滑鼠可穿透，以設計稿像素繪製
     component Edge: PanelWindow {
         property bool shown
         default property alias content: st.data
@@ -319,7 +319,7 @@ Scope {
         WlrLayershell.namespace: "blacky-edge"
         DesignScale { id: st }
     }
-    // капсула-значение рядом с полосой; vertical — содержимое столбиком
+    // 條旁邊的數值膠囊；vertical 時內容直排
     component Tag: Rectangle {
         default property alias content: box.data
         property bool vertical
@@ -337,7 +337,7 @@ Scope {
             verticalItemAlignment: Grid.AlignVCenter
         }
     }
-    // свечение горящих сегментов — единственная «тень» во всём шелле
+    // 亮起的分段的光暈（整個 shell 唯一的「陰影」）
     component Glow: MultiEffect {
         shadowEnabled: true
         shadowColor: Theme.glow
