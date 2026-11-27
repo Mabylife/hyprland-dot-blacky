@@ -197,11 +197,14 @@ PanelWindow {
                         sourceComponent: root.parts[modelData] ?? null
                         visible: !!sourceComponent && (modelData !== "battery" || root.bat.isLaptopBattery)
                         TapHandler { enabled: part.quick; onTapped: root.trayClicked() }
-                        // Wi-Fi、藍牙：滑過滑出懸浮選單（StatusMenu）
+                        // Wi-Fi、藍牙：滑過滑出懸浮選單（StatusMenu）；聲音：音訊選單（AudioMenu）
                         HoverHandler {
                             enabled: part.quick
                             cursorShape: Qt.PointingHandCursor
-                            onHoveredChanged: if (part.modelData === "wifi" || part.modelData === "bluetooth") root.statusHover(part.modelData === "wifi" ? "wifi" : "bt", part, hovered)
+                            onHoveredChanged: {
+                                if (part.modelData === "wifi" || part.modelData === "bluetooth") root.statusHover(part.modelData === "wifi" ? "wifi" : "bt", part, hovered);
+                                else if (part.modelData === "sound") root.audioHover(part, hovered);
+                            }
                         }
                     }
                 }
@@ -303,6 +306,7 @@ PanelWindow {
     function trayHover(icon, on) {
         if (on) {
             root.statusHot = false; statusMenu.open = false; // 同時只開一個選單
+            root.audioHot = false; audioMenu.open = false;
             if (trayIcon !== icon) trayPinned = false;
             trayIcon = icon;
             trayHot = true;
@@ -325,6 +329,7 @@ PanelWindow {
     function statusHover(kind, icon, on) {
         if (on) {
             root.trayHot = false; root.trayPinned = false; trayMenu.open = false; // 同時只開一個選單
+            root.audioHot = false; audioMenu.open = false;
             statusKind = kind;
             statusIcon = icon;
             statusHot = true;
@@ -333,6 +338,27 @@ PanelWindow {
     onStatusKeepChanged: statusKeep ? statusOpenT.restart() : statusCloseT.restart()
     Timer { id: statusOpenT; interval: 180; onTriggered: if (root.statusKeep) statusMenu.open = true }
     Timer { id: statusCloseT; interval: 300; onTriggered: if (!root.statusKeep) statusMenu.open = false }
+    // ---- 音訊選單 ----
+    property var audioIcon: null
+    property bool audioHot: false
+    readonly property bool audioKeep: audioHot || audioMenu.hovered
+    function audioHover(icon, on) {
+        if (on) {
+            root.trayHot = false; root.trayPinned = false; trayMenu.open = false;
+            root.statusHot = false; statusMenu.open = false;
+            audioIcon = icon;
+            audioHot = true;
+        } else if (audioIcon === icon) audioHot = false;
+    }
+    onAudioKeepChanged: audioKeep ? audioOpenT.restart() : audioCloseT.restart()
+    Timer { id: audioOpenT; interval: 180; onTriggered: if (root.audioKeep) audioMenu.open = true }
+    Timer { id: audioCloseT; interval: 300; onTriggered: if (!root.audioKeep) audioMenu.open = false }
+    AudioMenu {
+        id: audioMenu
+        screen: root.screen
+        anchorY: root.audioIcon ? root.audioIcon.mapToItem(null, 0, root.audioIcon.height / 2).y : 0
+    }
+
     StatusMenu {
         id: statusMenu
         screen: root.screen
