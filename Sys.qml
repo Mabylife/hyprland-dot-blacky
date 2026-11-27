@@ -6,21 +6,18 @@ import Quickshell.Bluetooth
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Pipewire
-import Quickshell.Services.SystemTray
 import Quickshell.Wayland
 import qs.services
-import qs.settings
 
-// то, что трогают бар, быстрые настройки, Glyph и лок: звук, яркость, раскладка, запись, ночник, авиарежим, кофеин, vpn
+// bar、控制中心、邊緣 OSD 會用到的系統狀態：聲音、亮度、鍵盤配置、錄影、夜燈、飛航、咖啡因。
+// 從 glyph 的 Sys.qml 改來：拿掉 Nothing 耳機、VPN、rules.json；錄影和夜燈改用原本 ~/.config/hypr/scripts 的腳本
 Singleton {
     id: root
 
-    // deck (панель снизу) открыта — SysStats нужен подробный опрос, как на пустом воркспейсе (Home)
-    property bool deckOpen: false
-    // пикер обоев открыт — дом меняет обои сразу, без волны: её уже показал пикер
-    property bool wallOpen: false
+    readonly property string scripts: Quickshell.env("HOME") + "/.config/hypr/scripts"
+    function sh(c) { Quickshell.execDetached(["sh", "-c", c]); }
 
-    // ---- звук ----
+    // ---- 聲音 ----
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var mic: Pipewire.defaultAudioSource
     PwObjectTracker { objects: [root.sink, root.mic] }
@@ -32,111 +29,56 @@ Singleton {
         sink.audio.muted = false;
         sink.audio.volume = Math.max(0, Math.min(1, v));
     }
-    // микрофон кто-то слушает — центр знака в баре краснеет
+    function toggleMute() { if (sink?.audio) sink.audio.muted = !sink.audio.muted; }
+    function toggleMic() { if (mic?.audio) mic.audio.muted = !mic.audio.muted; }
+    // 有程式在用麥克風或正在錄影 → bar 上的名字旁會出現紅點
     PwNodeLinkTracker { id: micUse; node: root.mic }
     readonly property bool live: rec || micUse.linkGroups.length > 0
 
-    // ---- яркость: общий с demonshot Backlight (устройство ищет brightnessctl) ----
+    // ---- 亮度 ----
     readonly property real bri: Backlight.value
-    readonly property bool hasBri: !!Backlight.dev // нет подсветки (ПК с монитором) — регуляторов яркости нет
+    readonly property bool hasBri: !!Backlight.dev
     function setBri(v) { Backlight.set(v); }
     Binding { target: Backlight; property: "steps"; value: Theme.state.briSteps }
 
-    // ---- раскладка: старт — main-клавиатура из hyprctl, дальше событие activelayout ----
+    // ---- 鍵盤配置 ----
     property string kbd: ""
     Process {
         running: true
         command: ["hyprctl", "devices", "-j"]
-        stdout: StdioCollector { onStreamFinished: root.kbd = JSON.parse(this.text).keyboards.find(k => k.main)?.active_keymap ?? "" }
+        stdout: StdioCollector { onStreamFinished: { try { root.kbd = JSON.parse(this.text).keyboards.find(k => k.main)?.active_keymap ?? ""; } catch (e) {} } }
     }
     Connections {
         target: Hyprland
         function onRawEvent(e) { if (e.name === "activelayout") root.kbd = e.data.slice(e.data.lastIndexOf(",") + 1); }
     }
-    readonly property string layout: kbd.slice(0, 2).toLowerCase() // "English (US)" → en
+    readonly property string layout: kbd.slice(0, 2).toLowerCase()
 
-    // ---- запись и авиарежим: их же включают бинды hypr, поэтому опрос. Ночник — общий с demonshot, в его rules.json
-    // ponytail: pgrep раз в 3 с; станет заметно — следить за процессами через systemd-run --scope ----
+    // ---- 錄影、夜燈、飛航：快捷鍵也能切，所以每 3 秒看一次實際狀態 ----
     property bool rec: false
-    readonly property bool night: Rules.store.night
+    property bool night: false
     property bool air: false
     Process {
         id: poll
-        command: ["sh", "-c", "pgrep -f '^gpu-screen-recorder' >/dev/null && echo rec; "
+        command: ["sh", "-c", "pgrep -f '^gpu-screen-recorder' >/dev/null && echo rec; pgrep -x hyprsunset >/dev/null && echo night; "
                             + "rfkill -rno SOFT | grep -qv '^blocked' || echo air"]
         stdout: StdioCollector {
             onStreamFinished: {
                 root.rec = text.includes("rec");
+                root.night = text.includes("night");
                 root.air = text.includes("air");
             }
         }
     }
     Timer { running: true; repeat: true; interval: 3000; triggeredOnStart: true; onTriggered: poll.running = true }
 
-    function sh(c) { Quickshell.execDetached(["sh", "-c", c]); }
-    // настройки записи из Theme.state (quick/Rec) → флаги gpu-screen-recorder; их же берёт скриншотилка
-    readonly property var recFps: [30, 60, 120]
-    function recArgs() {
-        const st = Theme.state;
-        const a = ["", "default_output", "default_input", "default_output|default_input"][st.recAudio];
-        return `-f ${st.recFps} -q ${["medium", "high", "very_high", "ultra"][st.recQuality]} -cursor ${st.recCursor ? "yes" : "no"}` + (a ? ` -a "${a}"` : "");
-    }
-    // второй раз — стоп. Область — slurp; отменили выбор — gsr не стартует, rec поправит опрос
-    function toggleRec() {
-        const w = Theme.state.recArea ? `-w region -region "$(slurp -f %wx%h+%x+%y)"` : `-w ${Hyprland.focusedMonitor?.name ?? "screen"}`;
-        sh(`pkill -INT -f '^gpu-screen-recorder' || exec gpu-screen-recorder ${w} ${recArgs()} -o "$(xdg-user-dir VIDEOS)/rec-$(date +%F_%H-%M-%S).mp4"`);
-        rec = !rec;
-    }
-    function toggleNight() { Rules.store.night = !night; Rules.night(); }
+    // 和快捷鍵 Ctrl+Alt+R 同一支腳本；再按一次就停止
+    function toggleRec() { sh(`${scripts}/record.sh screen`); rec = !rec; }
+    // 和 Super+Alt+N 同一支腳本
+    function toggleNight() { sh(`${scripts}/nightlight.sh`); night = !night; }
     function toggleAir() { Quickshell.execDetached(["rfkill", air ? "unblock" : "block", "all"]); air = !air; }
-    function toggleMic() { if (mic?.audio) mic.audio.muted = !mic.audio.muted; }
 
-    // ---- наушники Nothing / CMF: шумодав и заряд через ./ear (их RFCOMM-протокол). Спрашиваем при открытии быстрых настроек.
-    // ponytail: узнаём по имени, как Gadgetbridge; не Nothing — ear не ответит, ear останется null ----
-    readonly property var buds: Bluetooth.devices.values.find(d => d.connected && /^(nothing|cmf|ear)\b|^(buds|neckband) pro$/i.test(d.deviceName || d.name)) ?? null
-    property var ear: null // {mode?, l, r, case?} или {mode?, bat} у полноразмерных и шейных
-    readonly property var earBat: ["bat", "l", "r", "case"].filter(k => ear?.[k] !== undefined)
-    onBudsChanged: { ear = null; earNext = null; }
-    // сразу после подключения канал ещё не готов — спрашивать раз в 2 с, пока не ответят. ponytail: не Nothing с похожим
-    // именем так и будет опрашиваться, пока подключено
-    Timer { interval: 2000; repeat: true; running: !!root.buds && !root.ear; onTriggered: root.earRun([]) }
-    // режимы по модели — как в BudsLink (deviceConfigs). Кого нет в списке — полный набор: у остальных Ear, CMF, Headphone он такой
-    readonly property var ancModes: {
-        const n = buds?.deviceName || buds?.name || "";
-        if (/ear \(open\)$/i.test(n)) return [];
-        if (/ear \(stick\)$/i.test(n)) return [[1, "off"], [4, "on"]];
-        if (/^cmf buds( 2a| neo)?$/i.test(n)) return [[5, "off"], [7, "transp"], [4, "on"]];
-        if (/ear \(1\)$/i.test(n)) return [[5, "off"], [7, "transp"], [3, "low"], [1, "high"]];
-        if (/buds pro$/i.test(n)) return [[5, "off"], [7, "transp"], [3, "low"], [2, "mid"], [1, "high"]];
-        return [[5, "off"], [7, "transp"], [3, "low"], [2, "mid"], [1, "high"], [4, "auto"]];
-    }
-    property var earNext: null
-    function earRun(a) {
-        if (!buds) return;
-        const c = [Quickshell.shellPath("ear"), buds.address, ...a];
-        if (earP.running) earNext = c;
-        else { earP.command = c; earP.running = true; }
-    }
-    function setAnc(m) { ear = Object.assign({}, ear, { mode: m }); earRun(["mode", m]); }
-    Process {
-        id: earP
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (earP.command[1] !== root.buds?.address) return;
-                try { root.ear = JSON.parse(text); } catch (e) { root.ear = null; }
-            }
-        }
-        onExited: {
-            const next = root.earNext;
-            root.earNext = null;
-            if (next && next[1] === root.buds?.address) exec(next);
-        }
-    }
-
-    // ---- Bluetooth сам не переподключает устройства, когда адаптер включили обратно (пилюля, авиарежим, rfkill).
-    // BlueZ сначала рвёт соединения и только потом гасит адаптер (Connected:false за 40–90 мс до Powered:false), так что
-    // снимок в момент выключения пуст. Поэтому список подключённых пишем с задержкой: выключение её отменяет, и в
-    // btResume остаётся то, что было до. Отключил сам или наушники убрали в кейс — через полсекунды список это примет ----
+    // ---- 藍牙重新打開時，把關之前連著的裝置接回來（BlueZ 自己不會） ----
     readonly property var btOn: Bluetooth.devices.values.filter(d => d.connected).map(d => d.address)
     property var btResume: []
     onBtOnChanged: btKeep.restart()
@@ -145,10 +87,9 @@ Singleton {
         target: Bluetooth.defaultAdapter
         function onEnabledChanged() { if (Bluetooth.defaultAdapter.enabled) btResumeT.restart(); else { btKeep.stop(); btResumeT.stop(); } }
     }
-    // адаптеру нужно время после включения
     Timer { id: btResumeT; interval: 1500; onTriggered: { for (const d of Bluetooth.devices.values) if (root.btResume.includes(d.address) && !d.connected) d.connect(); } }
 
-    // ---- кофеин: не спать. Ингибитору нужно живое окно — невидимое 0×0, как в demonshot ----
+    // ---- 咖啡因：不進入閒置（hypridle 不會變暗、上鎖）。抑制器需要一個看不見的視窗 ----
     property bool caffeine: false
     IdleInhibitor {
         enabled: root.caffeine
@@ -157,35 +98,8 @@ Singleton {
             implicitHeight: 0
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.namespace: "glyph-caffeine"
+            WlrLayershell.namespace: "blacky-caffeine"
             mask: Region {}
-        }
-    }
-
-    // ---- vpn: clash verge через пункты его трея, как договор в demonshot.
-    // ponytail: подписи английские (language: en в verge); другой язык — поменять строки ----
-    readonly property var verge: SystemTray.items.values.find(i => i.title === "clash-verge" || i.id.includes("clash-verge")) ?? null
-    QsMenuOpener { id: vmenu; menu: root.verge?.menu ?? null }
-    readonly property var vpnItems: ["System Proxy", "TUN Mode"]
-    function vpnItem(l) { return vmenu.children.values.find(e => e.text.startsWith(l)) ?? null; }
-    readonly property bool vpn: vpnItems.some(l => vpnItem(l)?.checkState === Qt.Checked)
-    property var queue: []
-    function toggleVpn() {
-        if (!verge) return Quickshell.execDetached(["clash-verge"]); // спит — разбудить
-        queue = vpn ? vpnItems.filter(l => vpnItem(l)?.checkState === Qt.Checked) : vpnItems;
-        presser.start();
-    }
-    // verge пересобирает меню после каждого нажатия — по одному
-    Timer {
-        id: presser
-        interval: 350
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            const [l, ...rest] = root.queue;
-            root.queue = rest;
-            if (l) root.vpnItem(l)?.triggered();
-            if (!rest.length) stop();
         }
     }
 }

@@ -1,0 +1,79 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// blacky 的外觀：顏色全部來自 matugen（桌布換了，colors.json 被 matugen 重寫，這裡自動跟著變），
+// 字型全部是 JetBrainsMono Nerd Font（和 waybar、kitty 一樣）。
+// 介面沿用 glyph 的 Theme（s1/s2/s3、fg/ink/grey…），所以從 glyph 帶來的元件不用改名字就能用。
+// 和 glyph 不同：這裡只負責「畫面」，不改 Hyprland、kitty、gtk、螢幕、輸入等任何系統設定。
+Singleton {
+    id: root
+
+    // ---- matugen 顏色 ----
+    FileView {
+        id: colorsFile
+        path: Quickshell.shellPath("colors.json")
+        watchChanges: true
+        onFileChanged: reload()
+    }
+    readonly property var m: {
+        try { return JSON.parse(colorsFile.text()); } catch (e) { return ({}); }
+    }
+    function c(name, fallback) { return m[name] ?? fallback; }
+
+    readonly property bool light: false
+    // 文字與圖示
+    readonly property color fg: c("on_surface", "#e9e2d4")         // 主要文字、亮起的東西（像 waybar 目前工作區的底色）
+    readonly property color ink: c("surface", "#16130b")           // 亮底上的字（fg 當背景時的文字色）
+    readonly property color grey: c("on_surface_variant", "#cec6b4") // 次要文字
+    readonly property color mute: c("outline", "#979080")          // 停用、不可按
+    // 表面：panel 底 → 卡片 → 按鈕/滑過
+    readonly property color s1: Qt.alpha(c("surface_container_lowest", "#110e07"), 0.92)
+    readonly property color s2: c("surface_container_high", "#2e2a21")
+    readonly property color s3: c("surface_container_highest", "#39352b")
+    readonly property color accent: c("primary", "#e1c46d")
+    readonly property color red: c("error", "#ffb4ab")
+    readonly property color glow: c("primary", "#e1c46d")
+    // accent 當背景時上面的字色（matugen 的 on_primary）
+    function on(col) { return Qt.colorEqual(col, accent) ? c("on_primary", "#3d2f00") : ink; }
+
+    // ---- 字型：和 waybar 一樣 ----
+    readonly property string ui: "JetBrainsMono Nerd Font"
+    readonly property string mono: "JetBrainsMono Nerd Font"
+    readonly property string dot: "JetBrainsMono Nerd Font"
+    readonly property string nf: "JetBrainsMono Nerd Font"
+
+    // ---- 尺寸與動畫 ----
+    readonly property real s: 1                       // 版面以 1920×1080 設計，這台就是 1x
+    function corner(r) { return r; }
+    readonly property int t: 280
+    readonly property var glide: [0.25, 1, 0.5, 1, 1, 1] // ease-out-quart
+    // 12 小時制，和 waybar 的時鐘一樣
+    function hh(d) { return Qt.formatTime(d, "h"); }
+    function scr(name, key) { return true; }
+
+    // ---- 會記住的狀態（勿擾等），存在 ~/.local/state/blacky/state.json ----
+    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/blacky"
+    FileView {
+        path: root.stateDir + "/state.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onAdapterUpdated: writeAdapter()
+        onLoadFailed: err => { if (err === FileViewError.FileNotFound) writeAdapter(); }
+        JsonAdapter {
+            id: st
+            property bool dnd: false
+            property bool edges: true                       // 螢幕邊緣的音量／亮度／進度條
+            property string barAt: "left"
+            property var bar: ["wifi", "bluetooth", "sound", "notes", "battery"]
+            property bool barTitle: false
+            property bool quickHover: true                  // 滑到右邊緣會探出控制中心
+            property int briSteps: 20
+            property int unread: 0
+        }
+    }
+    readonly property alias state: st
+    Component.onCompleted: Quickshell.execDetached(["mkdir", "-p", stateDir])
+}

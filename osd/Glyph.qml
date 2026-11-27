@@ -213,8 +213,6 @@ Scope {
                                         visible: status === Image.Ready
                                         source: c.icon ? Quickshell.iconPath(c.icon, true) : ""
                                         sourceSize: Qt.size(28, 28)
-                                        layer.enabled: true
-                                        layer.effect: Dm { step: 2 }
                                     }
                                 }
                                 Column {
@@ -286,13 +284,9 @@ Scope {
 
     // ---- снизу: прогресс задачи, без неё — идущий фокус-таймер (одной полосой, без капсулы: висит десятки минут) ----
     readonly property var task: Notes.task
-    readonly property real progress: task ? Math.max(0, Math.min(100, task.hints.value ?? 0)) / 100 : Focus.f
-    Connections {
-        target: Focus
-        function onDone() { root.push({ app: "focus", summary: "Focus done", body: `${Focus.minutes} min`, glyph: "\u{F13AB}" }); }
-    }
+    readonly property real progress: task ? Math.max(0, Math.min(100, task.hints.value ?? 0)) / 100 : 0 // blacky：沒有 glyph 的專注計時
     Edge {
-        shown: (!!root.task || Focus.running) && Theme.state.edges
+        shown: !!root.task && Theme.state.edges
         anchors.bottom: true
         implicitWidth: Math.ceil(1100 * Theme.s)
         implicitHeight: Math.ceil(110 * Theme.s)

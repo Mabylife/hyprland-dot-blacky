@@ -10,18 +10,14 @@ import Quickshell.Wayland
 import qs
 import qs.components
 import qs.services
-import qs.settings
 
-// бар: пилюля у левого края или сверху — Theme.state.barAt. Первым знак (кольцо из 16 точек) — лаунчер, центр краснеет,
-// пока запись или микрофон. Воркспейсы точками, заголовок окна, часы Doto по центру, трей последним — клик открывает быстрые настройки.
-// Сбоку всё столбиком, сверху — строкой. Что в трее и в каком порядке, есть ли заголовок — Theme.state (настройки, раздел BAR)
+// blacky 的 bar：左側直立膠囊（版型來自 glyph）。最上面是名字（點了開作品集，和 waybar 的 custom/logo 一樣），
+// 錄影或有程式在用麥克風時名字旁亮紅點。工作區照 waybar：目前的是實心膠囊、空的很淡。中間是 12 小時制時鐘，
+// 最下面是狀態圖示（點了開控制中心），滑過電池會滑出電量與電源模式卡片
 PanelWindow {
     id: root
 
-    signal markClicked
     signal trayClicked
-    signal powerClicked
-    signal clockClicked
 
     readonly property bool vert: Theme.state.barAt !== "top" // всё, кроме top (и неизвестное), — слева
     anchors { left: true; right: !vert; top: true; bottom: vert }
@@ -32,7 +28,7 @@ PanelWindow {
 
     readonly property int active: Hyprland.focusedWorkspace?.id ?? 0
     // шесть точек, больше — если занят или открыт дальний
-    readonly property int count: Math.min(10, Math.max(6, active, ...Hyprland.workspaces.values.filter(w => w.toplevels.values.length).map(w => w.id)))
+    readonly property int count: Math.min(10, Math.max(5, active, ...Hyprland.workspaces.values.filter(w => w.toplevels.values.length).map(w => w.id)))
     readonly property var top: ToplevelManager.activeToplevel
     readonly property var bat: UPower.displayDevice
     readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
@@ -55,22 +51,33 @@ PanelWindow {
 
             Notch { onNotch: d => root.go(d > 0 ? "-1" : "+1") }
 
-            // знак: кольцо из точек, центр — красный, пока что-то пишет
+            // 名字：和 waybar 的 custom/logo 一樣是「 Mabylife」，直排；點了開作品集
             Item {
                 id: mark
                 x: root.vert ? (parent.width - width) / 2 : 18
-                y: root.vert ? 18 : (parent.height - height) / 2
-                width: 34
-                height: 34
-                Ring { anchors.fill: parent; n: 16; dot: 3 }
-                Rectangle {
+                y: root.vert ? 22 : (parent.height - height) / 2
+                width: root.vert ? 24 : name.implicitWidth
+                height: root.vert ? name.implicitWidth : 24
+                Text {
+                    id: name
                     anchors.centerIn: parent
-                    width: 9
-                    height: 9
-                    radius: 4.5
-                    color: !Sys.live ? Theme.fg : Qt.colorEqual(Theme.accent, Theme.fg) ? Theme.red : Theme.accent // monochrome: акцент = fg
+                    rotation: root.vert ? 90 : 0
+                    text: "\u{F08C7} Mabylife"
+                    font { family: Theme.ui; pixelSize: 14; weight: Font.Bold }
+                    color: markHov.hovered ? Theme.accent : Theme.fg
+                    Behavior on color { ColorAnimation { duration: Theme.t } }
                 }
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.markClicked() }
+                // 錄影或麥克風使用中
+                Rectangle {
+                    visible: Sys.live
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: parent.bottom
+                    anchors.topMargin: 6
+                    width: 6; height: 6; radius: 3
+                    color: Theme.red
+                }
+                HoverHandler { id: markHov; cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: Quickshell.execDetached(["xdg-open", "https://mabylife.github.io/readme/"]) }
             }
 
             // воркспейсы: текущий вытягивается в белую пилюлю, занятые серые, пустые — линия
@@ -88,11 +95,14 @@ PanelWindow {
                         readonly property int n: index + 1
                         readonly property bool occ: (Hyprland.workspaces.values.find(w => w.id === n)?.toplevels.values.length ?? 0) > 0
                         readonly property bool on: root.active === n
-                        property real len: on ? 28 : 8
-                        width: root.vert ? 8 : len
-                        height: root.vert ? len : 8
-                        radius: 4
-                        color: on ? Theme.fg : occ ? Theme.grey : Theme.s3
+                        // 和 waybar 一樣：目前的是實心長膠囊，有視窗的是圓點，空的是淡淡的圓圈
+                        property real len: on ? 30 : 10
+                        width: root.vert ? 10 : len
+                        height: root.vert ? len : 10
+                        radius: 5
+                        color: on ? Theme.fg : occ ? Theme.grey : "transparent"
+                        border { width: on || occ ? 0 : 1.5; color: Theme.mute }
+                        opacity: on || occ ? 1 : 0.5
                         Behavior on len { NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
                         Behavior on color { ColorAnimation { duration: Theme.t } }
                         MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: root.go(parent.n) }
@@ -121,25 +131,28 @@ PanelWindow {
                 }
             }
 
-            // часы: сбоку столбиком 14 над 32 и день, сверху строкой. Клик — календарь и фокус-таймер (cal/Cal)
+            // 時鐘：12 小時制，和 waybar 一樣。直排時時、分上下疊，下面是 AM/PM 與日期
             Pile {
                 id: clk
                 anchors.centerIn: parent
-                TapHandler { onTapped: root.clockClicked() }
-                HoverHandler { cursorShape: Qt.PointingHandCursor }
-                Num { text: Theme.hh(clock.date); font.pixelSize: 30 }
-                Num { visible: !root.vert; text: ":"; font.pixelSize: 30 }
-                Num { text: Qt.formatTime(clock.date, "mm"); font.pixelSize: 30 }
+                Num { text: Qt.formatTime(clock.date, "hh AP").slice(0, 2); font.pixelSize: 24 } // 12 小時制：格式裡要有 AP，hh 才會是 01–12
+                Num { visible: !root.vert; text: ":"; font.pixelSize: 24 }
+                Num { text: Qt.formatTime(clock.date, "mm"); font.pixelSize: 24 }
                 Lb {
-                    topPadding: root.vert ? 8 : 0
-                    leftPadding: root.vert ? 0 : 12
+                    topPadding: root.vert ? 6 : 0
+                    leftPadding: root.vert ? 0 : 10
+                    text: Qt.locale("en_US").toString(clock.date, "AP")
+                    px: 10
+                }
+                Lb {
+                    topPadding: root.vert ? 2 : 0
+                    leftPadding: root.vert ? 0 : 8
                     text: Qt.locale("en_US").toString(clock.date, "ddd d")
                     px: 10
                 }
             }
 
-            // трей — Theme.state.bar по порядку (настройки, раздел BAR). Раскладка, сеть, bluetooth, звук (колесо — громкость),
-            // уведомления, батарея, бегущий кот: клик открывает быстрые настройки. Режим питания и питание — свои клики
+            // 狀態圖示：wifi、藍牙、聲音（滾輪調音量）、通知、電池，點了開控制中心。順序在 Theme.state.bar
             Pile {
                 x: root.vert ? (parent.width - width) / 2 : parent.width - width - 22
                 y: root.vert ? parent.height - height - 22 : (parent.height - height) / 2
@@ -150,7 +163,7 @@ PanelWindow {
                     Loader {
                         id: part
                         required property string modelData
-                        readonly property bool quick: modelData !== "mode" && modelData !== "power"
+                        readonly property bool quick: true
                         sourceComponent: root.parts[modelData] ?? null
                         visible: !!sourceComponent && (modelData !== "battery" || root.bat.isLaptopBattery)
                         TapHandler { enabled: part.quick; onTapped: root.trayClicked() }
@@ -160,23 +173,8 @@ PanelWindow {
             }
         }
     }
-    readonly property var parts: ({ layout: layoutC, wifi: wifiC, bluetooth: btC, sound: soundC, notes: notesC, battery: batC, mode: modeC, power: powerC, cat: catC })
+    readonly property var parts: ({ layout: layoutC, wifi: wifiC, bluetooth: btC, sound: soundC, notes: notesC, battery: batC })
     Component { id: layoutC; Lb { text: Sys.layout; px: 10 } }
-    // кот RunCat: чем больше cpu, тем быстрее бежит (250 мс на кадр в простое, 50 на полной). cpu опрашивается, пока он в трее;
-    // Binding не в делегате — уничтоженный значение не возвращает. Серый как есть, в светлой теме на белом теряется — чёрный, как buds
-    Component {
-        id: catC
-        AnimatedImage {
-            width: 44
-            height: 26
-            source: "runcat.gif"
-            mipmap: true
-            speed: 1 + 4 * SysStats.cpu
-            layer.enabled: Theme.light
-            layer.effect: MultiEffect { brightness: -1 }
-        }
-    }
-    Binding { target: SysStats; property: "cat"; value: Theme.state.bar.includes("cat") }
     // сеть: две дуги и точка, концы круглые, как у батареи; выключен — косая черта
     Component {
         id: wifiC
@@ -259,48 +257,15 @@ PanelWindow {
             Lb { id: full; visible: false; text: "100"; px: 10 }
         }
     }
-    // режим питания засечками (Rules.modes): ultra — одна, performance — все; клик — следующий,
-    // наведение (и на батарею) — карточка с выбором
-    Component {
-        id: modeC
-        Item {
-            id: ticks
-            width: 40
-            height: 22
-            Row {
-                anchors.centerIn: parent
-                spacing: 2
-                Repeater {
-                    model: Rules.modeCount
-                    Rectangle {
-                        required property int index
-                        anchors.bottom: parent.bottom
-                        width: 3
-                        height: 5 + index * 3
-                        radius: 1.5
-                        color: index <= Rules.mode ? Theme.fg : Theme.s3
-                    }
-                }
-            }
-            HoverHandler { cursorShape: Qt.PointingHandCursor; onHoveredChanged: { root.tickHot = hovered; root.peek(ticks); } Component.onDestruction: root.tickHot = false }
-            TapHandler { onTapped: Rules.setMode((Rules.mode + 1) % Rules.modeCount) }
-        }
-    }
-    Component {
-        id: powerC
-        Icon {
-            text: "\u{F0425}"
-            color: pwr.hovered ? Theme.fg : Theme.grey
-            HoverHandler { id: pwr; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: root.powerClicked() }
-        }
-    }
-
     // ---- батарея и режим питания: навёл на батарею или засечки — карточка сбоку от бара (со стороны экрана), как поповер caelestia.
     // Заряд Doto, статус, шкала; ниже режимы кругами с засечками — клик выбирает, под курсором — что он делает.
     // Ушёл и с бара, и с карточки — гаснет ----
     property bool batHot: false
     property bool tickHot: false
+    readonly property var profiles: [
+        { p: PowerProfile.PowerSaver, name: "saver", icon: "\u{F032A}", what: "省電：降低效能、延長電池" },
+        { p: PowerProfile.Balanced, name: "balanced", icon: "\u{F05D1}", what: "平衡：一般使用" },
+    ].concat(PowerProfiles.hasPerformanceProfile ? [{ p: PowerProfile.Performance, name: "perform", icon: "\u{F04C5}", what: "效能：全速，比較耗電" }] : [])
     readonly property bool powHot: batHot || tickHot || popHov.hovered
     readonly property bool batLow: UPower.onBattery && root.bat.percentage < 0.15
     // карточка встаёт по тому, на что навели (батарея или засечки): сбоку — низом к его низу, сверху — правым краем к его правому;
@@ -364,14 +329,16 @@ PanelWindow {
                     Seg { width: parent.width; height: 6; n: 24; f: root.bat.percentage; on: root.batLow ? Theme.red : Theme.fg }
 
                     Lb { topPadding: 6; text: "power mode" }
+                    // power-profiles-daemon：省電／平衡／效能（glyph 原本用自己的 rules.json 改 Hyprland 設定，這裡不碰）
                     Row {
-                        spacing: (body.width - Rules.modeCount * 80) / Math.max(1, Rules.modeCount - 1)
+                        spacing: (body.width - root.profiles.length * 80) / Math.max(1, root.profiles.length - 1)
                         Repeater {
-                            model: Rules.modeCount
+                            model: root.profiles
                             Column {
                                 id: mo
+                                required property var modelData
                                 required property int index
-                                readonly property bool on: Rules.mode === index
+                                readonly property bool on: PowerProfiles.profile === modelData.p
                                 spacing: 10
                                 Rectangle {
                                     width: 80
@@ -379,38 +346,23 @@ PanelWindow {
                                     radius: 40
                                     color: mo.on ? Theme.fg : moHov.hovered ? Theme.s3 : Theme.s2
                                     Behavior on color { ColorAnimation { duration: Theme.t } }
-                                    // засечки: сколько горит — такая сила
-                                    Row {
-                                        anchors.centerIn: parent
-                                        spacing: 4
-                                        Repeater {
-                                            model: 4
-                                            Rectangle {
-                                                required property int index
-                                                anchors.bottom: parent.bottom
-                                                width: 5
-                                                height: 8 + index * 6
-                                                radius: 2.5
-                                                color: index <= mo.index ? (mo.on ? Theme.ink : Theme.fg) : (mo.on ? Theme.mute : Theme.s3)
-                                            }
-                                        }
-                                    }
+                                    Icon { anchors.centerIn: parent; text: mo.modelData.icon; font.pixelSize: 26; color: mo.on ? Theme.ink : Theme.fg }
                                     HoverHandler {
                                         id: moHov
                                         cursorShape: Qt.PointingHandCursor
                                         onHoveredChanged: if (hovered) root.powPeek = mo.index; else if (root.powPeek === mo.index) root.powPeek = -1
                                     }
-                                    TapHandler { onTapped: Rules.setMode(mo.index) }
+                                    TapHandler { onTapped: PowerProfiles.profile = mo.modelData.p }
                                 }
-                                Lb { anchors.horizontalCenter: parent.horizontalCenter; text: mo.index === 3 ? "max" : Rules.modes[mo.index].name; color: mo.on ? Theme.fg : Theme.grey }
+                                Lb { anchors.horizontalCenter: parent.horizontalCenter; text: mo.modelData.name; color: mo.on ? Theme.fg : Theme.grey }
                             }
                         }
                     }
                     Lb {
-                        readonly property int i: root.powPeek >= 0 ? root.powPeek : Rules.mode
+                        readonly property int i: root.powPeek >= 0 ? root.powPeek : Math.max(0, root.profiles.findIndex(x => x.p === PowerProfiles.profile))
                         width: parent.width
                         elide: Text.ElideRight
-                        text: `${Rules.modes[i].what} · ${i === 0 ? Rules.rates[0] : Rules.refreshHz} hz`
+                        text: root.profiles[i]?.what ?? ""
                     }
                 }
             }
