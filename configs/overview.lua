@@ -1,6 +1,7 @@
--- 2026-11-27 Workspace overview：quickshell-overview（git clone 在 ~/.config/quickshell/overview，更新用 git pull）
+-- 2026-11-27 Workspace overview：quickshell-overview（AUR quickshell-overview-git，模組在 /etc/xdg/quickshell/overview，跟著 paru 更新）
 -- 選它而不是 hyprexpo：不是 compositor 外掛，Hyprland 更新不會壞；而且有專門的 scrolling 模式（整條視窗帶縮放進縮圖）
--- 設定：~/.config/quickshell/overview/config.json；配色由 matugen 模板 quickshell-overview.qml 產生
+-- 設定：~/.config/quickshell/overview/config.json；配色由 matugen 寫到同資料夾的 Appearance.colors.qml，
+-- 模組透過 root 建的 symlink 讀它（~/qs-overview-aur-link.sh），換桌布時 matugen post_hook 會重啟 overview
 local mainMod = "SUPER"
 local ipc = "qs ipc -c overview call overview "
 

@@ -48,4 +48,5 @@
 - `configs/layout-scrolling.lua`：佈局、快捷鍵、手勢、欄寬規則
 - `configs/overview.lua`：overview 啟動、Super+O、四指手勢
 - `~/.config/quickshell/overview/config.json`：overview 外觀（scale、透明度等，存檔即時生效）
+- overview 模組本體：AUR `quickshell-overview-git`（/etc/xdg/quickshell/overview）。移除套件後記得 `sudo rm /etc/xdg/quickshell/overview/common/Appearance.colors.qml`（配色 symlink）
 - 完全退回：`hyprland.lua` 刪掉最後兩個 require，或 `git -C ~/.config/hypr checkout f1450f8 -- .`
