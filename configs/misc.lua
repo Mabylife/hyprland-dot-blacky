@@ -33,6 +33,8 @@ hl.permission({ binary = "/usr/(bin|local/bin)/hyprlock", type = "screencopy", m
 hl.permission({ binary = "/usr/(bin|local/bin)/hyprpicker", type = "screencopy", mode = "allow" })
 hl.permission({ binary = "/usr/(lib|libexec|lib64)/xdg-desktop-portal-hyprland", type = "screencopy", mode = "allow" })
 hl.permission({ binary = "/usr/(bin|local/bin)/hyprpm", type = "plugin", mode = "allow" })
+-- 2026-11-27 quickshell-overview 的視窗即時預覽需要 screencopy（qs 是 /usr/bin/quickshell 的 symlink）
+hl.permission({ binary = "/usr/(bin|local/bin)/quickshell", type = "screencopy", mode = "allow" })
 
 hl.env("HYPRCURSOR_THEME", "Bibata-Modern-Ice")
 hl.env("HYPRCURSOR_SIZE", "24")
