@@ -197,7 +197,12 @@ PanelWindow {
                         sourceComponent: root.parts[modelData] ?? null
                         visible: !!sourceComponent && (modelData !== "battery" || root.bat.isLaptopBattery)
                         TapHandler { enabled: part.quick; onTapped: root.trayClicked() }
-                        HoverHandler { enabled: part.quick; cursorShape: Qt.PointingHandCursor }
+                        // Wi-Fi、藍牙：滑過滑出懸浮選單（StatusMenu）
+                        HoverHandler {
+                            enabled: part.quick
+                            cursorShape: Qt.PointingHandCursor
+                            onHoveredChanged: if (part.modelData === "wifi" || part.modelData === "bluetooth") root.statusHover(part.modelData === "wifi" ? "wifi" : "bt", part, hovered)
+                        }
                     }
                 }
             }
@@ -297,6 +302,7 @@ PanelWindow {
     readonly property bool trayKeep: trayHot || trayMenu.hovered || trayPinned
     function trayHover(icon, on) {
         if (on) {
+            root.statusHot = false; statusMenu.open = false; // 同時只開一個選單
             if (trayIcon !== icon) trayPinned = false;
             trayIcon = icon;
             trayHot = true;
@@ -311,6 +317,29 @@ PanelWindow {
     onTrayKeepChanged: trayKeep ? trayOpenT.restart() : trayCloseT.restart()
     Timer { id: trayOpenT; interval: 180; onTriggered: if (root.trayKeep) trayMenu.open = true }
     Timer { id: trayCloseT; interval: 300; onTriggered: if (!root.trayKeep) trayMenu.open = false }
+    // ---- Wi-Fi／藍牙選單：和 tray 選單同樣的開關節奏；輸入密碼時保持開著 ----
+    property string statusKind: ""
+    property var statusIcon: null
+    property bool statusHot: false
+    readonly property bool statusKeep: statusHot || statusMenu.hovered || statusMenu.typing
+    function statusHover(kind, icon, on) {
+        if (on) {
+            root.trayHot = false; root.trayPinned = false; trayMenu.open = false; // 同時只開一個選單
+            statusKind = kind;
+            statusIcon = icon;
+            statusHot = true;
+        } else if (statusIcon === icon) statusHot = false;
+    }
+    onStatusKeepChanged: statusKeep ? statusOpenT.restart() : statusCloseT.restart()
+    Timer { id: statusOpenT; interval: 180; onTriggered: if (root.statusKeep) statusMenu.open = true }
+    Timer { id: statusCloseT; interval: 300; onTriggered: if (!root.statusKeep) statusMenu.open = false }
+    StatusMenu {
+        id: statusMenu
+        screen: root.screen
+        kind: root.statusKind
+        anchorY: root.statusIcon ? root.statusIcon.mapToItem(null, 0, root.statusIcon.height / 2).y : 0
+    }
+
     TrayMenu {
         id: trayMenu
         item: root.trayIcon?.item ?? null
