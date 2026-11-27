@@ -91,8 +91,8 @@ PanelWindow {
                     y: Theme.panelPad
                     width: parent.width - 2 * Theme.panelPad
                     // 間距（參考 iOS／Android／macOS 控制中心）：所有元件對齊同一組左右邊線；
-                    // 同一組內 12（水平、垂直一致），組與組之間 20（時鐘列、開關、滑桿、播放器、通知）
-                    spacing: 20
+                    // 同一組內＝方格網間距 16（水平、垂直一致），組與組之間 24（時鐘列、開關、滑桿、播放器、通知）
+                    spacing: Theme.ccGap * 1.5
 
                     Item {
                         width: parent.width
@@ -115,7 +115,7 @@ PanelWindow {
                     Column {
                         id: toggles
                         width: parent.width
-                        spacing: 12
+                        spacing: Theme.ccGap // 組內＝方格網間距
                     Column {
                         id: nets
                         width: parent.width
@@ -183,7 +183,7 @@ PanelWindow {
 
                     Column {
                         width: parent.width
-                        spacing: 12
+                        spacing: Theme.ccGap // 組內＝方格網間距
                         Slider { icon: "\u{F00E0}"; visible: Sys.hasBri; value: Sys.bri; onMoved: v => Sys.setBri(v) }
                         Slider { icon: Sys.muted ? "\u{F075F}" : "\u{F057E}"; value: Sys.muted ? 0 : Sys.vol; onMoved: v => Sys.setVol(v) }
                     }
@@ -455,7 +455,7 @@ PanelWindow {
         signal moved(real v)
         readonly property real shown: area.pressed ? area.v : value
         width: col.width
-        height: Math.round(Theme.ccUnit * 2 / 3) // 56
+        height: Math.round(Theme.ccUnit * 0.7) // 56
         radius: height / 2
         color: Theme.s2
         // 空的部分：一條細線（glyph 原本是一排點）
