@@ -46,7 +46,7 @@ PopupWindow {
     implicitHeight: Math.ceil(card.height * Theme.s)
     color: "transparent"
 
-    Stage {
+    DesignScale {
         Rectangle {
             id: card
             width: 440
@@ -67,17 +67,17 @@ PopupWindow {
 
                 Row {
                     spacing: 14
-                    Num { text: Math.round((root.bat?.percentage ?? 0) * 100); font.pixelSize: 72 }
+                    Digits { text: Math.round((root.bat?.percentage ?? 0) * 100); font.pixelSize: 72 }
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 6
-                        Lb { text: "% battery"; color: Theme.fg }
-                        Lb { text: root.batState }
+                        Caption { text: "% battery"; color: Theme.fg }
+                        Caption { text: root.batState }
                     }
                 }
-                Seg { width: parent.width; height: 6; n: 24; f: (root.bat?.percentage ?? 0); on: root.low ? Theme.red : Theme.fg }
+                Segments { width: parent.width; height: 6; n: 24; f: (root.bat?.percentage ?? 0); on: root.low ? Theme.red : Theme.fg }
 
-                Lb { topPadding: 6; text: "power mode" }
+                Caption { topPadding: 6; text: "power mode" }
                 // power-profiles-daemon：省電／平衡／效能（glyph 原本用自己的 rules.json 改 Hyprland 設定，這裡不碰）
                 Row {
                     spacing: (body.width - root.profiles.length * 80) / Math.max(1, root.profiles.length - 1)
@@ -103,7 +103,7 @@ PopupWindow {
                                 }
                                 TapHandler { onTapped: PowerProfiles.profile = mo.modelData.p }
                             }
-                            Lb { anchors.horizontalCenter: parent.horizontalCenter; text: mo.modelData.name; color: mo.on ? Theme.fg : Theme.grey }
+                            Caption { anchors.horizontalCenter: parent.horizontalCenter; text: mo.modelData.name; color: mo.on ? Theme.fg : Theme.grey }
                         }
                     }
                 }

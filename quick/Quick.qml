@@ -61,7 +61,7 @@ PanelWindow {
         MouseArea { anchors.fill: parent; onClicked: root.close() }
     }
 
-    Stage {
+    DesignScale {
         id: stage
         HoverHandler { id: seen }
         // зона наведения: панель и полоса до края экрана — курсор у самого края не считается «ушёл», иначе она закрылась бы
@@ -101,9 +101,9 @@ PanelWindow {
                             x: 6
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 14
-                            Num { anchors.verticalCenter: parent.verticalCenter; text: Qt.formatTime(clock.date, "h:mm AP").split(" ")[0]; font.pixelSize: 40 }
-                            Lb { anchors.verticalCenter: parent.verticalCenter; text: Qt.locale("en_US").toString(clock.date, "AP"); px: 14; color: Theme.fg }
-                            Lb { anchors.verticalCenter: parent.verticalCenter; text: Qt.locale("en_US").toString(clock.date, "ddd d MMM") }
+                            Digits { anchors.verticalCenter: parent.verticalCenter; text: Qt.formatTime(clock.date, "h:mm AP").split(" ")[0]; font.pixelSize: 40 }
+                            Caption { anchors.verticalCenter: parent.verticalCenter; text: Qt.locale("en_US").toString(clock.date, "AP"); px: 14; color: Theme.fg }
+                            Caption { anchors.verticalCenter: parent.verticalCenter; text: Qt.locale("en_US").toString(clock.date, "ddd d MMM") }
                         }
                         Row {
                             anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
@@ -248,13 +248,13 @@ PanelWindow {
                             Text { textFormat: Text.PlainText; width: parent.width; elide: Text.ElideRight; text: Media.player?.trackTitle || "Nothing playing"; font { family: Theme.ui; pixelSize: 16; weight: Font.DemiBold } color: Theme.fg }
                             Text { textFormat: Text.PlainText; width: parent.width; elide: Text.ElideRight; text: Media.player?.trackArtist ?? ""; font { family: Theme.ui; pixelSize: 13 } color: Theme.grey }
                         }
-                        Controls { id: mctl; anchors { right: parent.right; rightMargin: (mini.height - 20 * 1.9) / 2; verticalCenter: parent.verticalCenter } size: 20; play: 44 }
+                        MediaControls { id: mctl; anchors { right: parent.right; rightMargin: (mini.height - 20 * 1.9) / 2; verticalCenter: parent.verticalCenter } size: 20; play: 44 }
                     }
 
                     Item {
                         width: parent.width
                         height: 20
-                        Lb { x: 6; text: `notifications · ${Notes.list.length}` }
+                        Caption { x: 6; text: `notifications · ${Notes.list.length}` }
                         Rectangle {
                             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                             visible: Notes.list.length > 0
@@ -262,7 +262,7 @@ PanelWindow {
                             height: 26
                             radius: 13
                             color: "transparent"
-                            Lb { id: clr; anchors.centerIn: parent; text: "clear all"; color: Theme.fg }
+                            Caption { id: clr; anchors.centerIn: parent; text: "clear all"; color: Theme.fg }
                             TapHandler { onTapped: { root.pin(); Notes.clear(); } }
                             StateLayer {}
                         }
@@ -315,7 +315,7 @@ PanelWindow {
                                 x: 74
                                 y: 16
                                 width: parent.width - x - 18
-                                Lb { width: parent.width; elide: Text.ElideRight; text: `${n.appName || "app"} · ${Notes.ago(n, clock.date.getTime())}`; px: 11 }
+                                Caption { width: parent.width; elide: Text.ElideRight; text: `${n.appName || "app"} · ${Notes.ago(n, clock.date.getTime())}`; px: 11 }
                                 Text { textFormat: Text.PlainText; width: parent.width; elide: Text.ElideRight; text: n.summary; font { family: Theme.ui; pixelSize: 15; weight: Font.DemiBold } color: Theme.fg }
                                 Text {
                                     width: parent.width
@@ -445,7 +445,7 @@ PanelWindow {
             TapHandler { acceptedButtons: Qt.RightButton; onTapped: { root.pin(); tile.menu(); } }
             StateLayer { tint: tile.on ? Theme.ink : Theme.fg }
         }
-        Lb { anchors.horizontalCenter: parent.horizontalCenter; text: tile.name; px: 10; color: tile.picked ? Theme.fg : Theme.grey }
+        Caption { anchors.horizontalCenter: parent.horizontalCenter; text: tile.name; px: 10; color: tile.picked ? Theme.fg : Theme.grey }
     }
     // слайдер: залитая часть — белая пилюля с иконкой, пустая — ряд точек
     component Slider: Rectangle {
@@ -481,7 +481,7 @@ PanelWindow {
             height: val.height + 8
             radius: Theme.inner(sl.radius, (sl.height - height) / 2) // 同心：滑桿圓角 − 上下間距
             color: Theme.s2
-            Lb { id: val; anchors.centerIn: parent; text: Math.round(sl.shown * 100) }
+            Caption { id: val; anchors.centerIn: parent; text: Math.round(sl.shown * 100) }
         }
         StateLayer {}
         MouseArea {

@@ -122,7 +122,7 @@ Rectangle {
             Item {
                 width: parent.width
                 height: hdr.implicitHeight + 12
-                Lb {
+                Caption {
                     id: hdr
                     x: 6
                     y: 6
@@ -131,7 +131,7 @@ Rectangle {
                         : root.confirm ? (root.isWifi ? "forget network" : "forget device")
                         : root.isWifi ? `networks · ${root.nets.length}` : `devices · ${root.devs.length}` + (root.btConnected ? ` · ${root.btConnected} connected` : "") + (root.bt?.discovering ? " · searching" : "")
                 }
-                Lb {
+                Caption {
                     anchors { right: parent.right; verticalCenter: hdr.verticalCenter }
                     rightPadding: 6
                     width: Math.min(implicitWidth, parent.width * 0.6)
@@ -159,7 +159,7 @@ Rectangle {
                             font.pixelSize: 14
                             RotationAnimation on rotation { running: root.rescanning; loops: Animation.Infinite; from: 0; to: 360; duration: 900; onRunningChanged: if (!running) parent.rotation = 0 }
                         }
-                        Lb { anchors.verticalCenter: parent.verticalCenter; text: root.rescanning ? "scanning" : "rescan"; color: Theme.fg }
+                        Caption { anchors.verticalCenter: parent.verticalCenter; text: root.rescanning ? "scanning" : "rescan"; color: Theme.fg }
                     }
                     TapHandler { enabled: !root.rescanning; onTapped: root.rescan() }
                     StateLayer { visible: !root.rescanning }
@@ -219,7 +219,7 @@ Rectangle {
                     Column {
                         anchors { left: ic.right; leftMargin: 14; right: fg.visible ? fg.left : parent.right; rightMargin: fg.visible ? 10 : 16; verticalCenter: parent.verticalCenter }
                         Text { textFormat: Text.PlainText; width: parent.width; elide: Text.ElideRight; text: row.o.name || row.o.address; font { family: Theme.ui; pixelSize: 15; weight: Font.DemiBold } color: Theme.fg }
-                        Lb {
+                        Caption {
                             px: 10
                             // 只寫畫面上看不出來的：連線中、要登入、已存（Wi-Fi）、新裝置與電量（藍牙）。
                             // 已連線看實心圖示、訊號與加密看圖示的格數與鎖頭，所以不再寫 connected、82%、wpa3
@@ -317,7 +317,7 @@ Rectangle {
                     selectedTextColor: Theme.ink
                     clip: true
                     onAccepted: if (text) go.send()
-                    Lb { visible: !pw.text; anchors.verticalCenter: parent.verticalCenter; text: "enter password"; color: Theme.mute }
+                    Caption { visible: !pw.text; anchors.verticalCenter: parent.verticalCenter; text: "enter password"; color: Theme.mute }
                 }
                 Rectangle {
                     id: go
@@ -333,7 +333,7 @@ Rectangle {
                 }
             }
 
-            Lb {
+            Caption {
                 visible: root.on && !root.ask && !root.rows.length
                 x: 4
                 topPadding: 4

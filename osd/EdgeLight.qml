@@ -11,8 +11,8 @@ Item {
     property real f
     property bool vertical
 
-    Seg { anchors.fill: parent; n: root.n; vertical: root.vertical; f: 0 }
-    Seg {
+    Segments { anchors.fill: parent; n: root.n; vertical: root.vertical; f: 0 }
+    Segments {
         anchors.fill: parent
         n: root.n
         vertical: root.vertical

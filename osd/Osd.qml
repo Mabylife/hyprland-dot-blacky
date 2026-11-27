@@ -107,7 +107,7 @@ Scope {
         margins.top: root.underBar ? Math.ceil(78 * Theme.s) : 0
         implicitWidth: Math.ceil(640 * Theme.s)
         implicitHeight: Math.ceil(30 * Theme.s)
-        Seg {
+        Segments {
             x: 20
             y: 4
             width: 600
@@ -142,7 +142,7 @@ Scope {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "blacky-island"
 
-        Stage {
+        DesignScale {
             Column {
                 id: col
                 y: 24
@@ -218,7 +218,7 @@ Scope {
                                 Column {
                                     id: txt
                                     anchors { left: ic.right; leftMargin: 16; right: dot.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
-                                    Lb { width: parent.width; elide: Text.ElideRight; text: `${c.app} · now` }
+                                    Caption { width: parent.width; elide: Text.ElideRight; text: `${c.app} · now` }
                                     Text {
                                         width: parent.width
                                         topPadding: 2
@@ -265,7 +265,7 @@ Scope {
         anchors.right: true
         implicitWidth: Math.ceil(160 * Theme.s)
         implicitHeight: Math.ceil(520 * Theme.s)
-        Lit {
+        EdgeLight {
             x: 160 - 5 - 5
             y: 10
             width: 5
@@ -278,7 +278,7 @@ Scope {
             vertical: true // у вертикальной полосы и капсула стоит: иконка над числом
             anchors { right: parent.right; rightMargin: 26; verticalCenter: parent.verticalCenter }
             Icon { text: root.kind === "bri" ? "\u{F00E0}" : Sys.muted ? "\u{F075F}" : "\u{F057E}" }
-            Num { text: Math.round(root.value * 100); font.pixelSize: 30 }
+            Digits { text: Math.round(root.value * 100); font.pixelSize: 30 }
         }
     }
 
@@ -290,7 +290,7 @@ Scope {
         anchors.bottom: true
         implicitWidth: Math.ceil(1100 * Theme.s)
         implicitHeight: Math.ceil(110 * Theme.s)
-        Lit {
+        EdgeLight {
             x: 10
             y: 110 - 5 - 5
             width: 1080
@@ -302,8 +302,8 @@ Scope {
             visible: !!root.task
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 26 }
             Icon { text: "\u{F01DA}" }
-            Lb { text: root.task?.summary ?? ""; color: Theme.fg }
-            Num { text: Math.round(root.progress * 100) + "%"; font.pixelSize: 26 }
+            Caption { text: root.task?.summary ?? ""; color: Theme.fg }
+            Digits { text: Math.round(root.progress * 100) + "%"; font.pixelSize: 26 }
         }
     }
 
@@ -317,7 +317,7 @@ Scope {
         mask: Region {}
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "blacky-edge"
-        Stage { id: st }
+        DesignScale { id: st }
     }
     // капсула-значение рядом с полосой; vertical — содержимое столбиком
     component Tag: Rectangle {

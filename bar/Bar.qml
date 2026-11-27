@@ -39,7 +39,7 @@ PanelWindow {
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
-    Stage {
+    DesignScale {
         Rectangle {
             id: pill
             x: 14 // от краёв экрана
@@ -50,7 +50,7 @@ PanelWindow {
             color: Theme.s1
             border { width: 1; color: Theme.s2 }
 
-            Notch { onNotch: d => root.go(d > 0 ? "-1" : "+1") }
+            WheelSteps { onNotch: d => root.go(d > 0 ? "-1" : "+1") }
 
             // 名字：和 waybar 的 custom/logo 一樣是「 Mabylife」，直排；點了開作品集
             Item {
@@ -82,7 +82,7 @@ PanelWindow {
             }
 
             // воркспейсы: текущий вытягивается в белую пилюлю, занятые серые, пустые — линия
-            Pile {
+            BarStack {
                 id: ws
                 x: root.vert ? (parent.width - width) / 2 : mark.x + mark.width + 24
                 y: root.vert ? mark.y + mark.height + 24 : (parent.height - height) / 2
@@ -120,7 +120,7 @@ PanelWindow {
                 height: root.vert ? Math.max(0, clk.y - 24 - y) : 20
                 clip: true
                 visible: Theme.state.barTitle
-                Lb {
+                Caption {
                     x: (parent.width - width) / 2
                     y: (parent.height - height) / 2
                     width: root.vert ? parent.height : parent.width
@@ -133,19 +133,19 @@ PanelWindow {
             }
 
             // 時鐘：12 小時制，和 waybar 一樣。直排時時、分上下疊，下面是 AM/PM 與日期
-            Pile {
+            BarStack {
                 id: clk
                 anchors.centerIn: parent
-                Num { text: Qt.formatTime(clock.date, "hh AP").slice(0, 2); font.pixelSize: 24 } // 12 小時制：格式裡要有 AP，hh 才會是 01–12
-                Num { visible: !root.vert; text: ":"; font.pixelSize: 24 }
-                Num { text: Qt.formatTime(clock.date, "mm"); font.pixelSize: 24 }
-                Lb {
+                Digits { text: Qt.formatTime(clock.date, "hh AP").slice(0, 2); font.pixelSize: 24 } // 12 小時制：格式裡要有 AP，hh 才會是 01–12
+                Digits { visible: !root.vert; text: ":"; font.pixelSize: 24 }
+                Digits { text: Qt.formatTime(clock.date, "mm"); font.pixelSize: 24 }
+                Caption {
                     topPadding: root.vert ? 6 : 0
                     leftPadding: root.vert ? 0 : 10
                     text: Qt.locale("en_US").toString(clock.date, "AP")
                     px: 10
                 }
-                Lb {
+                Caption {
                     topPadding: root.vert ? 2 : 0
                     leftPadding: root.vert ? 0 : 8
                     text: Qt.locale("en_US").toString(clock.date, "ddd d")
@@ -154,7 +154,7 @@ PanelWindow {
             }
 
             // tray：app 的圖示（照 Caelestia），在狀態圖示上面，中間隔一條短線。滑過圖示會滑出它的選單
-            Pile {
+            BarStack {
                 id: tray
                 // 藏掉 Theme.state.trayHidden 裡的 app（nm-applet、blueman-applet：和 bar 的 Wi-Fi、藍牙重複）
                 readonly property var shown: SystemTray.items.values.filter(i => {
@@ -188,7 +188,7 @@ PanelWindow {
 
             // 狀態圖示：Wi-Fi、藍牙、聲音、電池滑過出懸浮選單（不用點）；通知是唯一要點的——點了開控制中心，
             // 所以只有它滑過有底色、游標是手指。順序在 Theme.state.bar
-            Pile {
+            BarStack {
                 id: status
                 x: root.vert ? (parent.width - width) / 2 : parent.width - width - 22
                 y: root.vert ? parent.height - height - 12 : (parent.height - height) / 2
@@ -233,7 +233,7 @@ PanelWindow {
         }
     }
     readonly property var parts: ({ layout: layoutC, wifi: wifiC, bluetooth: btC, sound: soundC, notes: notesC, battery: batC })
-    Component { id: layoutC; Lb { text: Sys.layout; px: 10 } }
+    Component { id: layoutC; Caption { text: Sys.layout; px: 10 } }
     // сеть: две дуги и точка, концы круглые, как у батареи; выключен — косая черта
     Component {
         id: wifiC
@@ -270,7 +270,7 @@ PanelWindow {
         id: soundC
         Icon {
             text: Sys.muted ? "\u{F075F}" : "\u{F057E}"
-            Notch { onNotch: d => Sys.setVol(Sys.vol + d * 0.05) }
+            WheelSteps { onNotch: d => Sys.setVol(Sys.vol + d * 0.05) }
         }
     }
     Component {
@@ -283,7 +283,7 @@ PanelWindow {
     // слева батарея стоит, заряд растёт снизу; сверху — лежит, растёт слева. На зарядке — молния первой, заливка дышит, пока заряжается
     Component {
         id: batC
-        Pile {
+        BarStack {
             id: batc
             spacing: 8
             readonly property bool ac: !UPower.onBattery
@@ -311,8 +311,8 @@ PanelWindow {
                 }
             }
             // ширина — под «100»: сверху трей прижат вправо, 99 → 100 сдвигал бы всё левее
-            Lb { width: full.implicitWidth; horizontalAlignment: Text.AlignHCenter; text: Math.round(root.bat.percentage * 100); px: 10 }
-            Lb { id: full; visible: false; text: "100"; px: 10 }
+            Caption { width: full.implicitWidth; horizontalAlignment: Text.AlignHCenter; text: Math.round(root.bat.percentage * 100); px: 10 }
+            Caption { id: full; visible: false; text: "100"; px: 10 }
         }
     }
     // ---- 懸浮選單的開關（tray、Wi-Fi、藍牙、聲音共用一套）----

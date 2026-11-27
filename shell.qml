@@ -23,14 +23,14 @@ ShellRoot {
         // 連到需要登入頁的 Wi-Fi：打開瀏覽器讓它跳轉
         onPortalRequested: Quickshell.execDetached(["xdg-open", "http://neverssl.com"])
     }
-    Glyph {}
+    Osd {}
 
     Variants {
         model: Quickshell.screens
         Scope {
             id: s
             required property var modelData
-            Hot { screen: s.modelData; onTriggered: quick.peek() }
+            EdgeHover { screen: s.modelData; onTriggered: quick.peek() }
             Bar {
                 screen: s.modelData
                 visible: shell.barShown

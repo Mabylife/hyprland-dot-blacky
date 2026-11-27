@@ -165,7 +165,7 @@ Popout {
             Item {
                 width: parent.width
                 height: hd.implicitHeight + 12
-                Lb { id: hd; x: 6; y: 6; text: sec.head }
+                Caption { id: hd; x: 6; y: 6; text: sec.head }
             }
             Column { id: inner; width: parent.width; spacing: 4 }
         }
@@ -217,7 +217,7 @@ Popout {
                 color: Theme.s2
                 opacity: area.pressed || st.hovered ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 150 } }
-                Lb { id: num; anchors.centerIn: parent; text: Math.round(vr.vol * 100) }
+                Caption { id: num; anchors.centerIn: parent; text: Math.round(vr.vol * 100) }
             }
             StateLayer { id: st }
             MouseArea {
