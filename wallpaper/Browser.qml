@@ -49,13 +49,16 @@ Item {
     property string searchOrigin: "" // 進入搜尋前停在哪張；搜尋結束回到這裡
     property var undoStack: []       // 停用過的 {from, to, name}，Ctrl+Z 一次退一筆
 
-    // ── 啟動流程：optimizing → colors → thumbs → loading → ready ──
+    // ── 啟動流程：optimizing → colors → thumbs → outlines → loading → ready ──
+    // outlines：幫換桌布的轉場（wallfx/）把每張的角色去背，一張幾秒，只有新桌布要做
     // 每個階段沒工作就立刻跳過，全熱的情況幾百毫秒直接到 ready，進度條不出現
     property string phase: "optimizing"
     property int libraryTotal: 0
     property int optimizeDone: 0
     property int optimizeTotal: 0
     property int cardsPending: 0
+    property int outlineDone: 0
+    property int outlineTotal: 0
 
     // 分母一律是圖庫總張數；已經在快取裡的一開始就算完成
     readonly property int phaseDone: {
@@ -63,13 +66,14 @@ Item {
         case "optimizing": return libraryTotal - optimizeTotal + optimizeDone;
         case "colors": return libraryTotal - colorCache.totalWork + colorCache.completed;
         case "thumbs": return libraryTotal - thumbCache.totalWork + thumbCache.completed;
+        case "outlines": return libraryTotal - outlineTotal + outlineDone;
         case "loading": return libraryTotal - cardsPending;
         }
         return libraryTotal;
     }
     readonly property int phaseRemaining: libraryTotal - phaseDone
     readonly property bool showLoading: phase !== "ready" && phaseRemaining > 0
-    readonly property string phaseLabel: ({ optimizing: "Optimizing wallpapers", colors: "Getting colors", thumbs: "Making thumbnails", loading: "Loading wallpapers" })[phase] ?? ""
+    readonly property string phaseLabel: ({ optimizing: "Optimizing wallpapers", colors: "Getting colors", thumbs: "Making thumbnails", outlines: "Cutting out characters", loading: "Loading wallpapers" })[phase] ?? ""
 
     // 每一步都要先確認該階段「掃描過了」：掃描之前 totalWork 是 0、working 也是 false，會誤判成沒工作
     function advancePhase() {
@@ -80,8 +84,8 @@ Item {
             return;
         }
         if (phase === "thumbs" && thumbCache.scanned && !thumbCache.working) {
-            phase = "loading";
-            loadWatch.restart();
+            phase = "outlines";
+            outlineProc.running = true; // 跑完（onExited）才往 loading 走
         }
     }
 
@@ -256,6 +260,25 @@ Item {
         }
         // 成功失敗都要往下走，不然畫面永遠卡在載入；推進 phase 的邏輯在 folder 的 onCountChanged
         onExited: { win.optimizeDone = win.optimizeTotal; folder.folder = "file://" + win.wallpaperDir; }
+    }
+
+    // ── outlines：wallfx.py warm 一次處理全部（模型只載入一次），協定同 wp-optimize.sh ──
+    // 沒裝去背（wallfx.py instalar）時它回 TOTAL 0 馬上結束，這階段等於不存在
+    Process {
+        id: outlineProc
+        command: ["nice", "-n", "10", "python3", Quickshell.shellPath("wallfx/wallfx.py"), "warm", win.wallpaperDir, "--porcelain"]
+        stdout: SplitParser {
+            onRead: line => {
+                const p = line.split(" ");
+                if (p[0] === "TOTAL") win.outlineTotal = parseInt(p[1], 10) || 0;
+                else if (p[0] === "PROGRESS") win.outlineDone = parseInt(p[1], 10) || 0;
+            }
+        }
+        // 成功失敗都要往下走，不然抽屜卡在進度條
+        onExited: {
+            win.outlineDone = win.outlineTotal;
+            if (win.phase === "outlines") { win.phase = "loading"; loadWatch.restart(); }
+        }
     }
 
     // ── 讀 symlink 找出目前的桌布 ──

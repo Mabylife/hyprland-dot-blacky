@@ -7,6 +7,7 @@ import "bar"
 import "osd"
 import "quick"
 import "wallpaper"
+import "wallfx"
 
 // blacky：Mabylife 的 shell。取代 waybar（bar）和 swaync（通知、控制中心）。
 // 版型來自 glyph-rice（GPL-3.0，見 LICENSE.glyph），配色跟 matugen、字型是 JetBrainsMono，和原本的 rice 一致。
@@ -26,6 +27,7 @@ ShellRoot {
     }
     Osd {}
     Drawer { id: wallpaper }
+    WallpaperFx {} // 換桌布的轉場（wallfx/，由 matugen 呼叫 wallfx/set-wallpaper.sh）
 
     Variants {
         model: Quickshell.screens

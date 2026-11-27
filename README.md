@@ -42,9 +42,13 @@ hl.layer_rule({ match = { namespace = "blacky-.*" }, no_anim = true })
 | `EdgeLight.qml` | 邊緣發光條 |
 | **wallpaper/** | 桌布抽屜（Super+W），取自 `~/Projects/custom_quickshells/wallpaper_picker`，改成從 bar 滑出的直向面板 |
 | `Drawer.qml` | 抽屜視窗：位置、滑出動畫、鍵盤；內容打開才建立 |
-| `Browser.qml` | 清單、搜尋、套用（matugen）、停用／復原、啟動進度 |
+| `Browser.qml` | 清單、搜尋、套用（matugen）、停用／復原、啟動進度（optimizing → colors → thumbs → outlines：幫 wallfx 去背新桌布 → loading） |
 | `WallpaperCard.qml` · `SearchHud.qml` · `LoadingBar.qml` | 卡片（縮圖＋右側直排色票，選色就在色票上）、搜尋框、進度條 |
 | `ColorCache.qml` · `ThumbCache.qml` · `SourceColor.qml` · `Search.qml` | 取色快取、縮圖快取、matugen 取色、檔名模糊搜尋 |
+| **wallfx/** | 換桌布的轉場，移植自 [pocket-dots](https://github.com/diegoMalagrida/pocket-dots)（GPL-3.0）。matugen 的 `[config.wallpaper]` 呼叫 `set-wallpaper.sh`；blacky 沒開就退回 awww 淡入 |
+| `WallpaperFx.qml` · `shaders/wallfx.frag` | 轉場本體：在 awww 上面蓋一層畫，中途讓 awww 瞬間換圖，畫完淡出。改 `.frag` 要換版本號重編 `.qsb`（指令在 QML 裡） |
+| `wallfx.py` | 轉場用的圖：`contagio`（像素群落，只要 numpy）、`perfil`（人物描邊，birefnet-dynamic 去背，要先 `wallfx.py instalar`，venv＋模型約 2 GB；GPU 加速要 `intel-compute-runtime`）。快取在 `~/.cache/wallfx` |
+| `set-wallpaper.sh` | 選轉場 → `qs -c blacky ipc call wallfx play …`。去背不在這裡做，在桌布抽屜的準備流程 |
 | **services/** | |
 | `Backlight.qml`、`Media.qml` | 螢幕亮度、目前的媒體播放器 |
 | **components/**（共用元件） | |
