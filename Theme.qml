@@ -72,6 +72,7 @@ Singleton {
             property bool quickHover: true                  // 滑到右邊緣會探出控制中心
             property int briSteps: 20
             property int unread: 0
+            property bool trayTint: true                    // tray 圖示染成單色（false：保留 app 原本的顏色）
         }
     }
     readonly property alias state: st

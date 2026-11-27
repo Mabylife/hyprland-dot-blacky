@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Bluetooth
 import Quickshell.Hyprland
 import Quickshell.Networking
+import Quickshell.Services.SystemTray
 import Quickshell.Services.UPower
 import Quickshell.Wayland
 import qs
@@ -152,8 +153,37 @@ PanelWindow {
                 }
             }
 
+            // tray：app 的圖示（照 Caelestia），在狀態圖示上面，中間隔一條短線。滑過圖示會滑出它的選單
+            Pile {
+                id: tray
+                visible: SystemTray.items.values.length > 0
+                x: root.vert ? (parent.width - width) / 2 : status.x - width - 34
+                y: root.vert ? status.y - height - 34 : (parent.height - height) / 2
+                spacing: 16
+                Repeater {
+                    model: SystemTray.items
+                    TrayIcon {
+                        id: ti
+                        required property SystemTrayItem modelData
+                        item: modelData
+                        onHoveredChanged: root.trayHover(ti, hovered)
+                        onMenuRequested: root.trayPin(ti)
+                    }
+                }
+            }
+            Rectangle {
+                visible: tray.visible
+                x: root.vert ? (parent.width - width) / 2 : status.x - 18
+                y: root.vert ? status.y - 18 : (parent.height - height) / 2
+                width: root.vert ? 16 : 1.5
+                height: root.vert ? 1.5 : 16
+                radius: 1
+                color: Theme.s3
+            }
+
             // 狀態圖示：wifi、藍牙、聲音（滾輪調音量）、通知、電池，點了開控制中心。順序在 Theme.state.bar
             Pile {
+                id: status
                 x: root.vert ? (parent.width - width) / 2 : parent.width - width - 22
                 y: root.vert ? parent.height - height - 22 : (parent.height - height) / 2
                 spacing: 20
@@ -260,6 +290,37 @@ PanelWindow {
     // ---- батарея и режим питания: навёл на батарею или засечки — карточка сбоку от бара (со стороны экрана), как поповер caelestia.
     // Заряд Doto, статус, шкала; ниже режимы кругами с засечками — клик выбирает, под курсором — что он делает.
     // Ушёл и с бара, и с карточки — гаснет ----
+    // ---- tray 選單：滑過圖示 180ms 打開，離開圖示和選單 300ms 收起；右鍵釘住，點項目或再右鍵才收 ----
+    property var trayIcon: null
+    property bool trayHot: false
+    property bool trayPinned: false
+    readonly property bool trayKeep: trayHot || trayMenu.hovered || trayPinned
+    function trayHover(icon, on) {
+        if (on) {
+            if (trayIcon !== icon) trayPinned = false;
+            trayIcon = icon;
+            trayHot = true;
+        } else if (trayIcon === icon) trayHot = false;
+    }
+    function trayPin(icon) {
+        if (trayIcon === icon && trayMenu.open && trayPinned) { trayPinned = false; trayMenu.open = false; return; }
+        trayIcon = icon;
+        trayPinned = true;
+        trayMenu.open = true;
+    }
+    onTrayKeepChanged: trayKeep ? trayOpenT.restart() : trayCloseT.restart()
+    Timer { id: trayOpenT; interval: 180; onTriggered: if (root.trayKeep) trayMenu.open = true }
+    Timer { id: trayCloseT; interval: 300; onTriggered: if (!root.trayKeep) trayMenu.open = false }
+    TrayMenu {
+        id: trayMenu
+        item: root.trayIcon?.item ?? null
+        screen: root.screen
+        left: 0 // 緊貼 bar 保留區的右邊（bar 本身右側已有 14 的留白，和 glyph 電池卡片同距離）
+        // 圖示中心（bar 視窗從螢幕頂端開始，所以視窗座標就是螢幕座標）
+        anchorY: root.trayIcon ? root.trayIcon.mapToItem(null, 0, root.trayIcon.height / 2).y : 0
+        onDone: { root.trayPinned = false; open = false; }
+    }
+
     property bool batHot: false
     property bool tickHot: false
     readonly property var profiles: [
