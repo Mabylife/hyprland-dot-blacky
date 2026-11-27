@@ -90,7 +90,9 @@ PanelWindow {
                     x: Theme.panelPad
                     y: Theme.panelPad
                     width: parent.width - 2 * Theme.panelPad
-                    spacing: 16
+                    // 間距（參考 iOS／Android／macOS 控制中心）：所有元件對齊同一組左右邊線；
+                    // 同一組內 12（水平、垂直一致），組與組之間 20（時鐘列、開關、滑桿、播放器、通知）
+                    spacing: 20
 
                     Item {
                         width: parent.width
@@ -110,6 +112,10 @@ PanelWindow {
                         }
                     }
 
+                    Column {
+                        id: toggles
+                        width: parent.width
+                        spacing: 12
                     Column {
                         id: nets
                         width: parent.width
@@ -139,28 +145,31 @@ PanelWindow {
                         // список выезжает высотой, как уведомления. Отступ над ним — внутри: Column вставил бы свой рывком
                         Item {
                             width: parent.width
-                            height: picker.open ? picker.height + 16 : 0
+                            height: picker.open ? picker.height + 12 : 0
                             Behavior on height { enabled: true; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
                             visible: height > 0
                             clip: true
                             Picker {
                                 id: picker
-                                y: 16
+                                y: 12
                                 width: parent.width
                                 kind: root.pick
                                 onTouched: root.pin()
                                 onPortalRequested: root.portalRequested()
                                 // потолок — экран минус остальная панель (уведомления сожмутся до нуля): шесть сетей не выталкивают шапку за экран
-                                max: stage.height - 28 - 44 - 16 - pills.height
-                                    - col.children.filter(c => c.visible && c !== nets && c !== notes).reduce((s, c) => s + c.height + col.spacing, 0)
+                                max: stage.height - 28 - 2 * Theme.panelPad - 12 - pills.height - toggles.spacing - tiles.height
+                                    - col.children.filter(c => c.visible && c !== toggles && c !== notes).reduce((s, c) => s + c.height + col.spacing, 0)
                             }
                         }
                     }
 
+                    // 圓鈕：最左、最右切齊膠囊與滑桿的邊，中間平均分配
                     Grid {
+                        id: tiles
                         width: parent.width
                         columns: 4
-                        rowSpacing: 14
+                        columnSpacing: (width - 4 * 68) / 3
+                        rowSpacing: 12
                         Tile { icon: "\u{F009B}"; name: "dnd"; on: Theme.state.dnd; onClicked: Theme.state.dnd = !Theme.state.dnd }
                         Tile { icon: "\u{F0594}"; name: "night"; on: Sys.night; onClicked: Sys.toggleNight() }
                         Tile { icon: "\u{F001D}"; name: "airplane"; on: Sys.air; onClicked: Sys.toggleAir() }
@@ -170,9 +179,14 @@ PanelWindow {
                         Tile { icon: Sys.muted ? "\u{F075F}" : "\u{F057E}"; name: "sound"; on: !Sys.muted; onClicked: Sys.toggleMute() }
                         Tile { icon: "\u{F0100}"; name: "screenshot"; onClicked: { root.close(); Sys.sh("sleep 0.4; grim -g \"$(slurp)\" - | swappy -f -"); } }
                     }
+                    } // toggles
 
-                    Slider { icon: "\u{F00E0}"; visible: Sys.hasBri; value: Sys.bri; onMoved: v => Sys.setBri(v) }
-                    Slider { icon: Sys.muted ? "\u{F075F}" : "\u{F057E}"; value: Sys.muted ? 0 : Sys.vol; onMoved: v => Sys.setVol(v) }
+                    Column {
+                        width: parent.width
+                        spacing: 12
+                        Slider { icon: "\u{F00E0}"; visible: Sys.hasBri; value: Sys.bri; onMoved: v => Sys.setBri(v) }
+                        Slider { icon: Sys.muted ? "\u{F075F}" : "\u{F057E}"; value: Sys.muted ? 0 : Sys.vol; onMoved: v => Sys.setVol(v) }
+                    }
 
                     // 迷你播放器：高 86、圓角 = 面板卡片 26。內外圓角同心——封面離邊 12，所以封面圓角 26 − 12 = 14；
                     // 右邊「下一首」的圓形回饋區直徑 38，上下各留 24，右邊也留 24。背景是模糊的封面，跟著卡片的圓角裁切
@@ -425,7 +439,7 @@ PanelWindow {
         property string icon
         property string name
         signal clicked
-        width: col.width / 4
+        width: 68 // 和圓鈕同寬，讓 Grid 能把最左最右切齊兩邊
         spacing: 8
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
