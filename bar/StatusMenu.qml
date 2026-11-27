@@ -12,13 +12,10 @@ import qs.quick
 // 清單本身沿用 glyph 控制中心的 Picker。位置與動畫和 tray 選單一樣：bar 右邊隔 14、中心對齊圖示、
 // 從 bar 那側滑出淡入；開著時換到別的圖示就平滑移過去。
 // 輸入 Wi-Fi 密碼時要能打字：那時才向 Hyprland 要鍵盤（OnDemand），選單也不會因為滑開而收起
-PanelWindow {
+Popout {
     id: root
 
     property string kind: "" // "wifi" | "bt"
-    property bool open: false
-    property real anchorY: 0 // 圖示中心在螢幕上的 y
-    readonly property bool hovered: cardHov.hovered
     readonly property bool typing: !!picker.ask // 正在輸入密碼：Bar 會讓選單保持開著
     signal touched // 點了選單裡任何東西
 
@@ -29,36 +26,14 @@ PanelWindow {
     readonly property var btDevs: Bluetooth.devices.values.filter(d => d.connected)
     readonly property bool on: isWifi ? Networking.wifiEnabled : bt?.enabled ?? false
 
-    property real t: open ? 1 : 0
-    Behavior on t { NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
-    visible: t > 0 && kind !== ""
-    readonly property bool settled: open && t === 1
+    // 視窗骨架、位置、動畫在 components/Popout.qml
+    name: "statusmenu"
+    shown: kind !== ""
+    cardWidth: 360
+    contentHeight: body.height + 2 * Theme.popPad
+    cardRadius: 28 + Theme.popPad // 同心：最下面的清單（圓角 28）＋ 內距 20
+    wantsKeyboard: typing // 輸入 Wi-Fi 密碼時才向 Hyprland 要鍵盤
 
-    anchors { left: true; top: true; bottom: true }
-    margins.left: 14
-    mask: Region { item: card }
-    exclusionMode: ExclusionMode.Normal
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: typing ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-    WlrLayershell.namespace: "blacky-statusmenu"
-    implicitWidth: card.width + 20
-    color: "transparent"
-
-    Rectangle {
-        id: card
-        width: 360
-        readonly property real want: body.height + 2 * Theme.popPad
-        height: want
-        y: Math.max(14, Math.min(root.anchorY - want / 2, root.height - want - 14))
-        Behavior on y { enabled: root.settled; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
-        Behavior on height { enabled: root.settled; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
-        clip: true
-        radius: 28 + Theme.popPad // 同心：最下面的清單（圓角 28）＋ 內距 20
-        color: Theme.s1
-        border { width: 1; color: Theme.s2 }
-        opacity: root.t
-        transform: Translate { x: -16 * (1 - root.t) }
-        HoverHandler { id: cardHov }
         TapHandler { onTapped: root.touched() }
 
         Column {
@@ -149,25 +124,5 @@ PanelWindow {
             }
 
         }
-    }
-
-    // 小開關：開是實心膠囊（fg），關是淡色外框
-    component Switch: Rectangle {
-        id: s
-        property bool on
-        signal toggled
-        width: 52; height: 30; radius: 15
-        color: on ? Theme.accent : Theme.clear(Theme.accent)
-        border { width: on ? 0 : 1.5; color: Theme.mute }
-        Behavior on color { ColorAnimation { duration: Theme.t } }
-        Rectangle {
-            width: 22; height: 22; radius: 11
-            anchors.verticalCenter: parent.verticalCenter
-            x: s.on ? parent.width - width - 4 : 4
-            color: s.on ? Theme.on(Theme.accent) : Theme.mute
-            Behavior on x { NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
-        }
-        HoverHandler { cursorShape: Qt.PointingHandCursor }
-        TapHandler { onTapped: s.toggled() }
-    }
+        // 小開關：開是實心膠囊（fg），關是淡色外框
 }

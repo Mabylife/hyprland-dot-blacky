@@ -10,12 +10,9 @@ import qs.components
 // 外觀和 Wi-Fi／藍牙選單同一套：標題列（圖示、名稱、目前裝置、開關＝靜音）、
 // 每段一張卡片（和 Wi-Fi 清單同款：外框 28、內距 12、標題離上左 18）、裝置列是圓角方形圖示＋名稱。
 // 位置與動畫和其他 bar 選單一樣
-PanelWindow {
+Popout {
     id: root
 
-    property bool open: false
-    property real anchorY: 0
-    readonly property bool hovered: cardHov.hovered
     signal touched
 
     // 卡片內的同心圓角（同 Wi-Fi 清單 Picker）：外框 28、內距 12 → 列 16 → 圖示 10
@@ -47,37 +44,11 @@ PanelWindow {
     function volIcon(v, muted) { return muted || v <= 0 ? "\u{F075F}" : v < 0.34 ? "\u{F057F}" : v < 0.67 ? "\u{F0580}" : "\u{F057E}"; }
     function setVol(n, v) { if (n?.audio) { n.audio.muted = false; n.audio.volume = Math.max(0, Math.min(1.5, v)); } }
 
-    property real t: open ? 1 : 0
-    Behavior on t { NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
-    visible: t > 0
-    readonly property bool settled: open && t === 1
-
-    anchors { left: true; top: true; bottom: true }
-    margins.left: 14
-    mask: Region { item: card }
-    exclusionMode: ExclusionMode.Normal
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    WlrLayershell.namespace: "blacky-audiomenu"
-    implicitWidth: card.width + 20
-    color: "transparent"
-
-    Rectangle {
-        id: card
-        width: 360
-        // 太高就捲動，不超出螢幕
-        readonly property real want: Math.min(body.height + 2 * Theme.popPad, root.height - 28)
-        height: want
-        y: Math.max(14, Math.min(root.anchorY - want / 2, root.height - want - 14))
-        Behavior on y { enabled: root.settled; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
-        Behavior on height { enabled: root.settled; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
-        clip: true
-        radius: 28 + Theme.popPad // 同心：最下面的卡片（圓角 28）＋ 內距 20（同 Wi-Fi／藍牙選單）
-        color: Theme.s1
-        border { width: 1; color: Theme.s2 }
-        opacity: root.t
-        transform: Translate { x: -16 * (1 - root.t) }
-        HoverHandler { id: cardHov }
+    // 視窗骨架、位置、動畫在 components/Popout.qml；太高時 Popout 會限制高度、這裡的內容可捲動
+    name: "audiomenu"
+    cardWidth: 360
+    contentHeight: body.height + 2 * Theme.popPad
+    cardRadius: 28 + Theme.popPad // 同心：最下面的卡片（圓角 28）＋ 內距 20（同 Wi-Fi／藍牙選單）
 
         Flickable {
             anchors.fill: parent
@@ -176,9 +147,7 @@ PanelWindow {
 
             }
         }
-    }
-
-    // 一段（卡片）：和 Wi-Fi 清單同款，標題離上、左 18（= 內距 12 ＋ 6），標題到第一列 16
+        // 一段（卡片）：和 Wi-Fi 清單同款，標題離上、左 18（= 內距 12 ＋ 6），標題到第一列 16
     component Section: Rectangle {
         id: sec
         property string head
@@ -318,23 +287,4 @@ PanelWindow {
         }
     }
 
-    // 開關：和 Wi-Fi／藍牙選單同款
-    component Switch: Rectangle {
-        id: s
-        property bool on
-        signal toggled
-        width: 52; height: 30; radius: 15
-        color: on ? Theme.accent : Theme.clear(Theme.accent)
-        border { width: on ? 0 : 1.5; color: Theme.mute }
-        Behavior on color { ColorAnimation { duration: Theme.t } }
-        Rectangle {
-            width: 22; height: 22; radius: 11
-            anchors.verticalCenter: parent.verticalCenter
-            x: s.on ? parent.width - width - 4 : 4
-            color: s.on ? Theme.on(Theme.accent) : Theme.mute
-            Behavior on x { NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
-        }
-        HoverHandler { cursorShape: Qt.PointingHandCursor }
-        TapHandler { onTapped: s.toggled() }
-    }
 }

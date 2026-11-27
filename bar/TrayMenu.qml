@@ -16,13 +16,10 @@ import qs.components
 // 右邊淡色箭頭表示子選單、最下面獨立的「Back」膠囊；換層時縮放加淡入。
 // 視窗是 bar 旁一整條透明 layer 長條，卡片在裡面動；只有卡片接收滑鼠（mask）。
 // （PopupWindow 顯示中不能移動、換內容，滑到下一個圖示會卡住，所以不用它）
-PanelWindow {
+Popout {
     id: root
 
     property SystemTrayItem item: null
-    property bool open: false
-    property real anchorY: 0 // 滑過的圖示中心在螢幕上的 y
-    readonly property bool hovered: cardHov.hovered
     signal done // 點了某個項目：收起
 
     // 子選單堆疊：[根選單, 子選單, …]
@@ -32,52 +29,25 @@ PanelWindow {
     readonly property var current: stack.length ? stack[stack.length - 1] : null
     onCurrentChanged: if (visible) swap.restart()
 
-    property real t: open ? 1 : 0
-    Behavior on t { NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
-    visible: t > 0 && !!item
+    // 視窗骨架、位置、動畫在 components/Popout.qml
+    name: "traymenu"
+    shown: !!item
     onVisibleChanged: if (!visible) reset()
-    // 完全打開後才讓位置、高度有動畫：打開的那一下直接到位（glyph 的卡片不會從別處飛過來）
-    readonly property bool settled: open && t === 1
-
-    anchors { left: true; top: true; bottom: true }
-    margins.left: 14 // 和 glyph 電池卡片一樣，離 bar 膠囊 14
-    mask: Region { item: card }
-    // Normal：從 bar 保留的區域之後開始排
-    exclusionMode: ExclusionMode.Normal
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    WlrLayershell.namespace: "blacky-traymenu"
-    implicitWidth: card.width + 20
-    color: "transparent"
+    readonly property real pad: 12
+    cardWidth: 280
+    contentHeight: body.height + 2 * pad
+    cardRadius: 20 + pad // 同心：最上／最下一列（膠囊，圓角 20）＋ 內距 12
 
     QsMenuOpener { id: opener; menu: root.current }
     readonly property var entries: opener.children.values
     // 有任何項目帶圖示或勾選，就留一欄給它們，所有文字對齊同一條線
     readonly property bool lead: entries.some(e => !e.isSeparator && (e.icon !== "" || e.buttonType !== QsMenuButtonType.None))
 
-    Rectangle {
-        id: card
-        width: 280
-        readonly property real want: body.height + 2 * pad
-        readonly property real pad: 12
-        height: want
-        // 中心對齊圖示；超出螢幕就收回來
-        y: Math.max(14, Math.min(root.anchorY - want / 2, root.height - want - 14))
-        Behavior on y { enabled: root.settled; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
-        Behavior on height { enabled: root.settled; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
-        clip: true
-        radius: 20 + pad // 同心：最上／最下一列（膠囊，圓角 20）＋ 內距 12
-        color: Theme.s1
-        border { width: 1; color: Theme.s2 }
-        opacity: root.t
-        transform: Translate { x: -16 * (1 - root.t) }
-        HoverHandler { id: cardHov }
-
         Column {
             id: body
-            x: card.pad
-            y: card.pad
-            width: parent.width - 2 * card.pad
+            x: root.pad
+            y: root.pad
+            width: parent.width - 2 * root.pad
 
             // 換層（進子選單、Back）：新的一層從 0.92 縮放淡入（Caelestia 的 StackView 動畫）
             transformOrigin: Item.Top
@@ -223,4 +193,3 @@ PanelWindow {
             }
         }
     }
-}
