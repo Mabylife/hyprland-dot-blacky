@@ -171,8 +171,8 @@ PanelWindow {
                         id: ti
                         required property SystemTrayItem modelData
                         item: modelData
-                        onHoveredChanged: root.trayHover(ti, hovered)
-                        onMenuRequested: root.trayPin(ti)
+                        onHoveredChanged: root.hoverMenu("tray", ti, hovered)
+                        onMenuRequested: root.pinTray(ti)
                     }
                 }
             }
@@ -221,12 +221,12 @@ PanelWindow {
                             id: hov
                             cursorShape: part.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
                             onHoveredChanged: {
-                                if (part.modelData === "wifi" || part.modelData === "bluetooth") root.statusHover(part.modelData === "wifi" ? "wifi" : "bt", part, hovered);
-                                else if (part.modelData === "sound") root.audioHover(part, hovered);
-                                else if (part.modelData === "battery") { root.batHot = hovered; root.peek(part); }
+                                if (part.modelData === "wifi" || part.modelData === "bluetooth") root.hoverMenu(part.modelData === "wifi" ? "wifi" : "bt", part, hovered);
+                                else if (part.modelData === "sound") root.hoverMenu("audio", part, hovered);
+                                else if (part.modelData === "battery") { batteryCard.hot = hovered; batteryCard.peek(part); }
                             }
                         }
-                        Component.onDestruction: if (modelData === "battery") root.batHot = false
+                        Component.onDestruction: if (modelData === "battery") batteryCard.hot = false
                     }
                 }
             }
@@ -315,187 +315,72 @@ PanelWindow {
             Lb { id: full; visible: false; text: "100"; px: 10 }
         }
     }
-    // ---- батарея и режим питания: навёл на батарею или засечки — карточка сбоку от бара (со стороны экрана), как поповер caelestia.
-    // Заряд Doto, статус, шкала; ниже режимы кругами с засечками — клик выбирает, под курсором — что он делает.
-    // Ушёл и с бара, и с карточки — гаснет ----
-    // ---- tray 選單：滑過圖示 180ms 打開，離開圖示和選單 300ms 收起；右鍵釘住，點項目或再右鍵才收 ----
+    // ---- 懸浮選單的開關（tray、Wi-Fi、藍牙、聲音共用一套）----
+    // 滑過圖示 180ms 打開，離開圖示和選單 300ms 收起；同時只開一個，在圖示之間移動時直接換過去。
+    // tray 右鍵＝釘住（點項目或再右鍵才收）；Wi-Fi 輸入密碼時保持開著
+    property string menu: ""        // "tray" | "wifi" | "bt" | "audio"
+    property var menuIcon: null
+    property bool menuHot: false
+    property bool menuPinned: false
+    property bool menuOpen: false
+    // 每種選單記住最後對齊的圖示和內容，換到別的選單時，收起的那個不會跳位置、換內容
     property var trayIcon: null
-    property bool trayHot: false
-    property bool trayPinned: false
-    readonly property bool trayKeep: trayHot || trayMenu.hovered || trayPinned
-    function trayHover(icon, on) {
-        if (on) {
-            root.statusHot = false; statusMenu.open = false; // 同時只開一個選單
-            root.audioHot = false; audioMenu.open = false;
-            if (trayIcon !== icon) trayPinned = false;
-            trayIcon = icon;
-            trayHot = true;
-        } else if (trayIcon === icon) trayHot = false;
-    }
-    function trayPin(icon) {
-        if (trayIcon === icon && trayMenu.open && trayPinned) { trayPinned = false; trayMenu.open = false; return; }
-        trayIcon = icon;
-        trayPinned = true;
-        trayMenu.open = true;
-    }
-    onTrayKeepChanged: trayKeep ? trayOpenT.restart() : trayCloseT.restart()
-    Timer { id: trayOpenT; interval: 180; onTriggered: if (root.trayKeep) trayMenu.open = true }
-    Timer { id: trayCloseT; interval: 300; onTriggered: if (!root.trayKeep) trayMenu.open = false }
-    // ---- Wi-Fi／藍牙選單：和 tray 選單同樣的開關節奏；輸入密碼時保持開著 ----
-    property string statusKind: ""
     property var statusIcon: null
-    property bool statusHot: false
-    readonly property bool statusKeep: statusHot || statusMenu.hovered || statusMenu.typing
-    function statusHover(kind, icon, on) {
-        if (on) {
-            root.trayHot = false; root.trayPinned = false; trayMenu.open = false; // 同時只開一個選單
-            root.audioHot = false; audioMenu.open = false;
-            statusKind = kind;
-            statusIcon = icon;
-            statusHot = true;
-        } else if (statusIcon === icon) statusHot = false;
-    }
-    onStatusKeepChanged: statusKeep ? statusOpenT.restart() : statusCloseT.restart()
-    Timer { id: statusOpenT; interval: 180; onTriggered: if (root.statusKeep) statusMenu.open = true }
-    Timer { id: statusCloseT; interval: 300; onTriggered: if (!root.statusKeep) statusMenu.open = false }
-    // ---- 音訊選單 ----
+    property string statusKind: ""
     property var audioIcon: null
-    property bool audioHot: false
-    readonly property bool audioKeep: audioHot || audioMenu.hovered
-    function audioHover(icon, on) {
-        if (on) {
-            root.trayHot = false; root.trayPinned = false; trayMenu.open = false;
-            root.statusHot = false; statusMenu.open = false;
-            audioIcon = icon;
-            audioHot = true;
-        } else if (audioIcon === icon) audioHot = false;
+    readonly property var menuWin: menu === "tray" ? trayMenu : menu === "audio" ? audioMenu : statusMenu
+    readonly property bool menuKeep: menuHot || menuPinned || (menu !== "" && menuWin.hovered) || (menuWin === statusMenu && statusMenu.typing)
+    function hoverMenu(kind, icon, on) {
+        if (!on) { if (menuIcon === icon) menuHot = false; return; }
+        if (menuIcon !== icon) menuPinned = false;
+        menu = kind;
+        menuIcon = icon;
+        menuHot = true;
+        if (kind === "tray") trayIcon = icon;
+        else if (kind === "audio") audioIcon = icon;
+        else { statusIcon = icon; statusKind = kind; }
     }
-    onAudioKeepChanged: audioKeep ? audioOpenT.restart() : audioCloseT.restart()
-    Timer { id: audioOpenT; interval: 180; onTriggered: if (root.audioKeep) audioMenu.open = true }
-    Timer { id: audioCloseT; interval: 300; onTriggered: if (!root.audioKeep) audioMenu.open = false }
-    AudioMenu {
-        id: audioMenu
-        screen: root.screen
-        anchorY: root.audioIcon ? root.audioIcon.mapToItem(null, 0, root.audioIcon.height / 2).y : 0
+    function pinTray(icon) {
+        if (menu === "tray" && menuIcon === icon && menuOpen && menuPinned) { menuPinned = false; menuOpen = false; return; }
+        hoverMenu("tray", icon, true);
+        menuPinned = true;
+        menuOpen = true;
     }
-
-    StatusMenu {
-        id: statusMenu
-        screen: root.screen
-        kind: root.statusKind
-        anchorY: root.statusIcon ? root.statusIcon.mapToItem(null, 0, root.statusIcon.height / 2).y : 0
-    }
+    onMenuKeepChanged: menuKeep ? menuOpenT.restart() : menuCloseT.restart()
+    Timer { id: menuOpenT; interval: 180; onTriggered: if (root.menuKeep) root.menuOpen = true }
+    Timer { id: menuCloseT; interval: 300; onTriggered: if (!root.menuKeep) root.menuOpen = false }
+    // 圖示中心（bar 視窗從螢幕頂端開始，所以視窗座標就是螢幕座標）；選單置中對齊它
+    function iconY(it) { return it ? it.mapToItem(null, 0, it.height / 2).y : 0; }
 
     TrayMenu {
         id: trayMenu
-        item: root.trayIcon?.item ?? null
         screen: root.screen
-        // 圖示中心（bar 視窗從螢幕頂端開始，所以視窗座標就是螢幕座標）；選單置中對齊它
-        anchorY: root.trayIcon ? root.trayIcon.mapToItem(null, 0, root.trayIcon.height / 2).y : 0
-        onDone: { root.trayPinned = false; open = false; }
+        open: root.menuOpen && root.menu === "tray"
+        item: root.trayIcon?.item ?? null
+        anchorY: root.iconY(root.trayIcon)
+        onDone: { root.menuPinned = false; root.menuOpen = false; }
+    }
+    StatusMenu {
+        id: statusMenu
+        screen: root.screen
+        open: root.menuOpen && (root.menu === "wifi" || root.menu === "bt")
+        kind: root.statusKind
+        anchorY: root.iconY(root.statusIcon)
+    }
+    AudioMenu {
+        id: audioMenu
+        screen: root.screen
+        open: root.menuOpen && root.menu === "audio"
+        anchorY: root.iconY(root.audioIcon)
     }
 
-    property bool batHot: false
-    property bool tickHot: false
-    readonly property var profiles: [
-        { p: PowerProfile.PowerSaver, name: "saver", icon: "\u{F032A}", what: "省電：降低效能、延長電池" },
-        { p: PowerProfile.Balanced, name: "balanced", icon: "\u{F05D1}", what: "平衡：一般使用" },
-    ].concat(PowerProfiles.hasPerformanceProfile ? [{ p: PowerProfile.Performance, name: "perform", icon: "\u{F04C5}", what: "效能：全速，比較耗電" }] : [])
-    readonly property bool powHot: batHot || tickHot || popHov.hovered
+    // ---- 電池卡片（電量、狀態、電源模式）：滑過電池圖示滑出，在 bar/BatteryCard.qml ----
     readonly property bool batLow: UPower.onBattery && root.bat.percentage < 0.15
-    // карточка встаёт по тому, на что навели (батарея или засечки): сбоку — низом к его низу, сверху — правым краем к его правому;
-    // пока видна — не прыгает
-    property point popAt
-    function peek(it) { if (!pop.visible) popAt = it.mapToItem(pill, it.width, it.height); }
-    property bool powOpen: false
-    property int powPeek: -1
-    onPowHotChanged: powHot ? powOpenT.restart() : powCloseT.restart()
-    Timer { id: powOpenT; interval: 180; onTriggered: if (root.powHot) root.powOpen = true }
-    Timer { id: powCloseT; interval: 300; onTriggered: if (!root.powHot) root.powOpen = false }
-    function hm(sec) { const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} m` : `${m} m`; }
-    readonly property string batState: root.bat.state === UPowerDeviceState.Charging
-        ? "charging" + (root.bat.timeToFull ? ` · full in ${hm(root.bat.timeToFull)}` : "")
-        : !UPower.onBattery ? "on ac · full"
-        : "on battery" + (root.bat.timeToEmpty ? ` · ${hm(root.bat.timeToEmpty)} left` : "")
-
-    PopupWindow {
-        id: pop
-        property real t: root.powOpen ? 1 : 0
-        Behavior on t { NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
-        visible: t > 0
-        // от внутреннего края пилюли бара с зазором 14; сбоку растёт вверх от popAt, сверху — вниз и влево
-        anchor.item: pill
-        anchor.rect: root.vert ? Qt.rect(pill.width + 14, root.popAt.y, 1, 1) : Qt.rect(root.popAt.x, pill.height + 14, 1, 1)
-        anchor.edges: Edges.Top | Edges.Left
-        anchor.gravity: root.vert ? Edges.Top | Edges.Right : Edges.Bottom | Edges.Left
-        implicitWidth: Math.ceil(440 * Theme.s)
-        implicitHeight: Math.ceil(card.height * Theme.s)
-        color: "transparent"
-
-        Stage {
-            Rectangle {
-                id: card
-                width: 440
-                height: body.height + 52
-                radius: Theme.corner(36)
-                color: Theme.s1
-                border { width: 1; color: Theme.s2 }
-                opacity: pop.t
-                transform: Translate { x: root.vert ? -16 * (1 - pop.t) : 0; y: root.vert ? 0 : -16 * (1 - pop.t) }
-                HoverHandler { id: popHov }
-
-                Column {
-                    id: body
-                    x: 26
-                    y: 26
-                    width: parent.width - 52
-                    spacing: 18
-
-                    Row {
-                        spacing: 14
-                        Num { text: Math.round(root.bat.percentage * 100); font.pixelSize: 72 }
-                        Column {
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 6
-                            Lb { text: "% battery"; color: Theme.fg }
-                            Lb { text: root.batState }
-                        }
-                    }
-                    Seg { width: parent.width; height: 6; n: 24; f: root.bat.percentage; on: root.batLow ? Theme.red : Theme.fg }
-
-                    Lb { topPadding: 6; text: "power mode" }
-                    // power-profiles-daemon：省電／平衡／效能（glyph 原本用自己的 rules.json 改 Hyprland 設定，這裡不碰）
-                    Row {
-                        spacing: (body.width - root.profiles.length * 80) / Math.max(1, root.profiles.length - 1)
-                        Repeater {
-                            model: root.profiles
-                            Column {
-                                id: mo
-                                required property var modelData
-                                required property int index
-                                readonly property bool on: PowerProfiles.profile === modelData.p
-                                spacing: 10
-                                Rectangle {
-                                    width: 80
-                                    height: 80
-                                    radius: 40
-                                    color: mo.on ? Theme.fg : moHov.hovered ? Theme.s3 : Theme.s2
-                                    Behavior on color { ColorAnimation { duration: Theme.t } }
-                                    Icon { anchors.centerIn: parent; text: mo.modelData.icon; font.pixelSize: 26; color: mo.on ? Theme.ink : Theme.fg }
-                                    HoverHandler {
-                                        id: moHov
-                                        cursorShape: Qt.PointingHandCursor
-                                        onHoveredChanged: if (hovered) root.powPeek = mo.index; else if (root.powPeek === mo.index) root.powPeek = -1
-                                    }
-                                    TapHandler { onTapped: PowerProfiles.profile = mo.modelData.p }
-                                }
-                                Lb { anchors.horizontalCenter: parent.horizontalCenter; text: mo.modelData.name; color: mo.on ? Theme.fg : Theme.grey }
-                            }
-                        }
-                    }
-                    // 不加模式說明：圖示＋名稱已經清楚
-                }
-            }
-        }
+    BatteryCard {
+        id: batteryCard
+        anchorItem: pill
+        vert: root.vert
+        bat: root.bat
+        low: root.batLow
     }
 }
