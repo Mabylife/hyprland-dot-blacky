@@ -9,7 +9,7 @@ hl.on("hyprland.start", function()
 end)
 
 -- Super+O 開關（同 niri 的 Mod+O）。Super+Tab 保留給「上一個工作區」，niri 的 Mod+Tab 也是這個功能
--- 開著時：方向鍵 / Tab 選、Enter 跳過去、Esc 取消；滑鼠點縮圖切換、拖曳視窗到別的工作區
+-- 開著時：方向鍵 / Tab 選、Enter 跳過去、Esc 取消；滑鼠點縮圖切換（scrolling 模式不支援拖曳視窗）
 hl.bind(mainMod .. " + O", hl.dsp.exec_cmd(ipc .. "toggle"))
 
 -- 四指上滑開、下滑關（niri 的觸控板配置）
