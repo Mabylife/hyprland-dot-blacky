@@ -71,6 +71,8 @@ Scope {
     readonly property var bat: UPower.displayDevice
     readonly property int pct: Math.round((bat?.percentage ?? 0) * 100)
     property int warned: 100
+    // 充飽只提示一次（直到拔掉再插上）：電量在 100% 附近時 UPower 會在 Charging／FullyCharged 之間來回切，每次都提示會一直跳
+    property bool fullShown: false
     function hm(s) { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} m` : `${m} m`; }
     function power(summary, glyph, crit, time) {
         if (root.armed && root.bat?.isLaptopBattery) root.push({ app: "power", summary, body: `${root.pct}%` + (time ? ` · ${time}` : ""), glyph, crit: !!crit });
@@ -79,13 +81,18 @@ Scope {
         target: UPower
         function onOnBatteryChanged() {
             root.warned = 100;
+            root.fullShown = false;
             if (UPower.onBattery) root.power("On battery", "\u{F0079}", false, root.bat.timeToEmpty ? `${root.hm(root.bat.timeToEmpty)} left` : "");
             else root.power("Charging", "\u{F0084}", false, root.bat.timeToFull ? `full in ${root.hm(root.bat.timeToFull)}` : "");
         }
     }
     Connections {
         target: root.bat
-        function onStateChanged() { if (root.bat.state === UPowerDeviceState.FullyCharged && !UPower.onBattery) root.power("Fully charged", "\u{F0079}"); }
+        function onStateChanged() {
+            if (root.bat.state !== UPowerDeviceState.FullyCharged || UPower.onBattery || root.fullShown) return;
+            root.fullShown = true;
+            root.power("Fully charged", "\u{F0079}");
+        }
         function onPercentageChanged() {
             if (!UPower.onBattery) return;
             if (root.pct <= 5 && root.warned > 5) { root.warned = 5; root.power("Battery critical", "\u{F0083}", true, "plug in now"); }
