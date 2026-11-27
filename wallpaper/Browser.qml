@@ -4,13 +4,14 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Qt.labs.folderlistmodel
+import QtQuick.Effects
 import qs
 
 // 桌布抽屜的內容（取自 ~/Projects/custom_quickshells/wallpaper_picker/shell.qml，橫向底部列改成直向）。
 // 每次打開抽屜才建立、關掉就釋放，所以啟動流程和原本「每次開新程序」一樣。
-// 鍵盤：上下選、Enter 套用、→ 開 source color 選單（上下選、Enter 套用、Shift+Enter 套用並記住、← 或 Esc 收回）、
+// 鍵盤：上下選、Enter 套用、→ 進入右邊的色票選 source color（上下選、Enter 套用、Shift+Enter 套用並記住、← 或 Esc 退回）、
 // 直接打字搜尋（Backspace 刪字、Esc 先清搜尋再關）、Del 停用這張、Ctrl+Z 復原。
-// 滑鼠：點卡片選它、再點一次套用；滾輪捲動
+// 滑鼠：點卡片選它、再點一次套用；點選中那張的色票直接用那個顏色套用；滾輪捲動
 Item {
     id: win
 
@@ -25,14 +26,13 @@ Item {
 
     // ── 版面 ──
     readonly property real pad: Theme.panelPad
-    readonly property real imageWidth: width - 2 * pad
+    // 縮圖寬＝內容寬扣掉右邊直排色票（間距 20＋色票 24）
+    readonly property real imageWidth: width - 2 * pad - 20 - 24
     readonly property real imageHeight: Math.round(imageWidth * 9 / 16)
-    readonly property real swatchSize: 24
-    readonly property real swatchGap: 8
     // 選中卡片放大 5%、外框往外 6，上下要留這麼多才不會被 clip 切到
     readonly property real overflowPad: 12
-    // 卡片自然高度（不含 overflowPad）：圖、間距、檔名、間距、色票
-    readonly property real cardBody: imageHeight + 12 + refText.height + 12 + swatchSize
+    // 卡片自然高度（不含 overflowPad）：圖、間距、檔名
+    readonly property real cardBody: imageHeight + 12 + refText.height
     readonly property real cardHeight: cardBody + 2 * overflowPad
 
     property bool busy: false // 套用中：鎖住輸入，直到行程結束才關
@@ -184,29 +184,19 @@ Item {
         if (e) applyWallpaper(colorCache.indexFor(colorCache.keyOf(e.name, e.size)), false);
     }
 
-    // 起點固定用「卡片停在正中央」算，不去量現況：捲動途中量到的位置是錯的
+    // ── 第二層：選 source color。就在選中卡片右邊那排色票上選，不另外開面板 ──
+    property bool picking: false
+    property int pickIndex: 0
     function openPicker() {
         if (busy || !hasWallpapers()) return;
         const e = entryAt(lv.currentIndex);
         if (!e) return;
         const key = colorCache.keyOf(e.name, e.size);
-        const cols = colorCache.colorsFor(key);
-        if (!cols || cols.length === 0) return;
-        const n = cols.length;
-        const rowW = n * swatchSize + (n - 1) * swatchGap;
-        picker.colors = cols;
-        picker.filename = e.name;
-        picker.selectedIndex = colorCache.indexFor(key);
-        picker.collapsedX = pad + (imageWidth - rowW) / 2;
-        picker.collapsedY = lv.y + lv.preferredHighlightBegin + overflowPad + cardBody - swatchSize;
-        picker.expanded = true;
+        if (colorCache.colorsFor(key).length === 0) return;
+        pickIndex = colorCache.indexFor(key);
+        picking = true;
     }
-    // 收回時 selectedIndex 回到記住的值：Esc／← 等於取消
-    function closePicker() {
-        const e = entryAt(lv.currentIndex);
-        if (e) picker.selectedIndex = colorCache.indexFor(colorCache.keyOf(e.name, e.size));
-        picker.expanded = false;
-    }
+    function closePicker() { picking = false; }
 
     function quit() {
         colorCache.flush(); // 沒寫出去的偏好設定要先落地
@@ -342,7 +332,35 @@ Item {
         displayMarginBeginning: 200
         displayMarginEnd: 200
         model: win.visibleEntries
-        opacity: picker.expanded || win.showLoading ? 0 : 1
+        opacity: win.showLoading ? 0 : 1
+        onCurrentIndexChanged: win.picking = false // 換張就離開選色
+
+        // 上下緣漸隱：只有那一側還有東西時才淡出（照 Caelestia 的 VerticalFadeListView，
+        // 也就是 iOS 捲動邊緣、CSS mask-image 漸層的做法）
+        readonly property real fade: 72 / Math.max(1, height)
+        property real topFade: visibleArea.yPosition > 0.001 ? 0 : 1
+        property real bottomFade: visibleArea.yPosition + visibleArea.heightRatio < 0.999 ? 0 : 1
+        Behavior on topFade { NumberAnimation { duration: 300 } }
+        Behavior on bottomFade { NumberAnimation { duration: 300 } }
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSpreadAtMin: 1
+            maskThresholdMin: 0.5
+            maskSource: fadeMask
+            Rectangle {
+                id: fadeMask
+                anchors.fill: parent
+                visible: false
+                layer.enabled: true
+                gradient: Gradient {
+                    GradientStop { position: 0; color: Qt.rgba(0, 0, 0, lv.topFade) }
+                    GradientStop { position: lv.fade; color: "black" }
+                    GradientStop { position: 1 - lv.fade; color: "black" }
+                    GradientStop { position: 1; color: Qt.rgba(0, 0, 0, lv.bottomFade) }
+                }
+            }
+        }
         Behavior on opacity { NumberAnimation { duration: 300; easing.type: Easing.InOutCubic } }
 
         Keys.onPressed: event => {
@@ -350,12 +368,14 @@ Item {
             event.accepted = true;
             if (win.busy) return; // 套用中：吃掉所有按鍵，等行程跑完自己關
 
-            // source color 選單開著：上下選、Enter 套用（Shift 記住）、← 或 Esc 收回
-            if (picker.expanded) {
-                if (k === Qt.Key_Up) picker.selectedIndex = Math.max(0, picker.selectedIndex - 1);
-                else if (k === Qt.Key_Down) picker.selectedIndex = Math.min(picker.colorCache.length - 1, picker.selectedIndex + 1);
+            // 選色中：上下選、Enter 套用（Shift 記住）、← 或 Esc 退回
+            if (win.picking) {
+                const e = win.entryAt(lv.currentIndex);
+                const n = e ? colorCache.colorsFor(colorCache.keyOf(e.name, e.size)).length : 0;
+                if (k === Qt.Key_Up) win.pickIndex = Math.max(0, win.pickIndex - 1);
+                else if (k === Qt.Key_Down) win.pickIndex = Math.min(n - 1, win.pickIndex + 1);
                 else if (k === Qt.Key_Return || k === Qt.Key_Enter) {
-                    win.applyWallpaper(picker.selectedIndex, (event.modifiers & Qt.ShiftModifier) !== 0);
+                    win.applyWallpaper(win.pickIndex, (event.modifiers & Qt.ShiftModifier) !== 0);
                     win.closePicker();
                 } else if (k === Qt.Key_Escape || k === Qt.Key_Left) win.closePicker();
                 return;
@@ -391,7 +411,12 @@ Item {
             fileurl: thumbCache.urlFor(modelData.name, modelData.size, modelData.path)
             colors: colorCache.colorsFor(colorCache.keyOf(modelData.name, modelData.size))
             preferredIndex: colorCache.indexFor(colorCache.keyOf(modelData.name, modelData.size))
-            hideSwatches: picker.active && index === lv.currentIndex // 動畫沒跑完不會提早把原色票放出來
+            picking: win.picking && isSelected
+            pickIndex: win.pickIndex
+            // 選色時其他卡片退到背景
+            opacity: win.picking && !isSelected ? 0.35 : 1
+            Behavior on opacity { NumberAnimation { duration: 200 } }
+            onSwatchTapped: i => win.applyWallpaper(i, false)
             // 點別張：選它；點選中的那張：套用
             onTapped: { if (win.busy) return; if (isSelected) win.applyCurrent(); else lv.currentIndex = index; }
         }
@@ -407,15 +432,8 @@ Item {
     SearchHud {
         id: hud
         anchors.fill: parent
-        query: picker.active || win.showLoading ? "" : win.query
+        query: win.showLoading ? "" : win.query
         matchCount: win.visibleEntries.length
         totalCount: win.entries.length
-    }
-
-    SourcePicker {
-        id: picker
-        anchors.fill: parent
-        padding: win.pad
-        onPicked: i => { win.applyWallpaper(i, false); win.closePicker(); }
     }
 }

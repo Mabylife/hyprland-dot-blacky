@@ -43,7 +43,7 @@ hl.layer_rule({ match = { namespace = "blacky-.*" }, no_anim = true })
 | **wallpaper/** | 桌布抽屜（Super+W），取自 `~/Projects/custom_quickshells/wallpaper_picker`，改成從 bar 滑出的直向面板 |
 | `Drawer.qml` | 抽屜視窗：位置、滑出動畫、鍵盤；內容打開才建立 |
 | `Browser.qml` | 清單、搜尋、套用（matugen）、停用／復原、啟動進度 |
-| `WallpaperCard.qml` · `SourcePicker.qml` · `SearchHud.qml` · `LoadingBar.qml` | 卡片、source color 選單、搜尋框、進度條 |
+| `WallpaperCard.qml` · `SearchHud.qml` · `LoadingBar.qml` | 卡片（縮圖＋右側直排色票，選色就在色票上）、搜尋框、進度條 |
 | `ColorCache.qml` · `ThumbCache.qml` · `SourceColor.qml` · `Search.qml` | 取色快取、縮圖快取、matugen 取色、檔名模糊搜尋 |
 | **services/** | |
 | `Backlight.qml`、`Media.qml` | 螢幕亮度、目前的媒體播放器 |

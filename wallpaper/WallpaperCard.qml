@@ -5,8 +5,9 @@ import Quickshell.Widgets
 import qs
 import qs.components
 
-// 抽屜裡的一張桌布：縮圖、檔名、matugen 色票（取自 wallpaper_picker 的 WallpaperCard，顏色改跟 Theme）。
-// 選中時放大 5%、外框 6
+// 抽屜裡的一張桌布（取自 wallpaper_picker 的 WallpaperCard，改成直向抽屜用的版面）：
+// 左邊縮圖、右邊直排的 matugen 色票，檔名在縮圖下面。選中時縮圖放大 5%、外框 6。
+// 選色（第二層）就在這排色票上進行：色票放大、游標圈住正在選的那個，不另外開面板
 Item {
     id: root
 
@@ -14,19 +15,21 @@ Item {
     property url fileurl: ""
     property list<var> colors
     property bool isSelected: false
-    property int preferredIndex: 0 // 目前記住的 source color 是第幾個
-    // 交棒給 SourcePicker 時，這張卡的色票要「瞬間」消失（淡出會和替身重疊成殘影）
-    property bool hideSwatches: false
-    // 上下留給「選中放大」和外框的空間，避免被 ListView 的 clip 切到
-    property real topInset: 0
+    property int preferredIndex: 0 // 記住的 source color
+    property bool picking: false   // 第二層：正在選這張的 source color
+    property int pickIndex: 0
+    property real topInset: 0      // 上下留給選中放大和外框，避免被 ListView 的 clip 切到
     // 左右內距由卡片自己留：直向 ListView 會覆寫 delegate 的 x，而在 ListView 上加邊距的話，選中放大會被 clip 切到
     property real sideInset: 0
-    property real imageWidth: 352
-    property real imageHeight: 198
+    property real imageWidth: 320
+    property real imageHeight: 180
+    readonly property real swatchSize: 24
+    readonly property real swatchGap: 20 // 縮圖和色票之間
     readonly property bool imageReady: thumbImage.status === Image.Ready
     signal tapped
+    signal swatchTapped(int index)
 
-    implicitWidth: imageWidth + 2 * sideInset
+    implicitWidth: imageWidth + swatchGap + swatchSize + 2 * sideInset
     implicitHeight: content.height + topInset * 2
 
     Column {
@@ -35,44 +38,84 @@ Item {
         y: root.topInset
         spacing: 12
 
-        Item {
-            implicitWidth: root.imageWidth
-            implicitHeight: root.imageHeight
-            scale: root.isSelected ? 1.05 : 1
-            Behavior on scale { ScaleAnimator { duration: 200; easing.type: Easing.InOutQuad } }
+        Row {
+            spacing: root.swatchGap
 
-            ClippingRectangle {
-                id: cr
-                anchors.fill: parent
-                radius: 20
-                color: Theme.s2 // 圖還沒載好時先有卡片輪廓
-                Image {
-                    id: thumbImage
+            Item {
+                width: root.imageWidth
+                height: root.imageHeight
+                scale: root.isSelected ? 1.05 : 1
+                Behavior on scale { ScaleAnimator { duration: 200; easing.type: Easing.InOutQuad } }
+
+                ClippingRectangle {
+                    id: cr
                     anchors.fill: parent
-                    source: root.fileurl
-                    sourceSize.width: 400
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
-                    opacity: status === Image.Ready ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    radius: 20
+                    color: Theme.s2 // 圖還沒載好時先有卡片輪廓
+                    Image {
+                        id: thumbImage
+                        anchors.fill: parent
+                        source: root.fileurl
+                        sourceSize.width: 400
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        opacity: status === Image.Ready ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    }
+                    StateLayer { tint: "white" }
                 }
-                StateLayer { cursor: true; tint: "white" }
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: -6
+                    visible: root.isSelected
+                    color: "transparent"
+                    border { width: 6; color: root.picking ? Theme.s3 : Theme.fg } // 選色時焦點移到色票，外框退到背景
+                    Behavior on border.color { ColorAnimation { duration: 160 } }
+                    radius: cr.radius + border.width // 同心
+                    z: -1
+                }
+                TapHandler { onTapped: root.tapped() }
             }
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: -6
-                visible: root.isSelected
-                color: "transparent"
-                border { width: 6; color: Theme.fg }
-                radius: cr.radius + border.width // 同心
-                z: -1
+
+            // 色票：直排、和縮圖垂直置中
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: root.picking ? 14 : 10
+                Behavior on spacing { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                Repeater {
+                    model: root.colors
+                    Item {
+                        id: sw
+                        required property color modelData
+                        required property int index
+                        readonly property bool cursor: root.picking && index === root.pickIndex
+                        width: root.swatchSize
+                        height: root.swatchSize
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: parent.width * (root.picking ? 1.25 : 1)
+                            height: width
+                            radius: width / 2
+                            Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                            color: sw.modelData
+                            // 圈：選色時圈住游標所在；平常圈住記住的那個
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: -4
+                                visible: root.picking ? sw.cursor : sw.index === root.preferredIndex
+                                color: "transparent"
+                                border { width: root.picking ? 2.5 : 2; color: Theme.fg }
+                                radius: width / 2
+                            }
+                            StateLayer { visible: root.isSelected; tint: "white" }
+                            TapHandler { enabled: root.isSelected; onTapped: root.swatchTapped(sw.index) }
+                        }
+                    }
+                }
             }
-            TapHandler { onTapped: root.tapped() }
         }
 
         Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            // 寬度鎖成縮圖寬並省略中間：長檔名不會把卡片撐寬
             width: root.imageWidth
             elide: Text.ElideMiddle
             horizontalAlignment: Text.AlignHCenter
@@ -80,33 +123,6 @@ Item {
             text: root.filename
             font { family: Theme.ui; pixelSize: 13 }
             color: root.isSelected ? Theme.fg : Theme.grey
-        }
-
-        Row {
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 8
-            visible: !root.hideSwatches
-            Repeater {
-                model: root.colors
-                Rectangle {
-                    id: dot
-                    required property color modelData
-                    required property int index
-                    color: dot.modelData
-                    implicitWidth: 24
-                    implicitHeight: 24
-                    radius: 12
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: -3
-                        visible: dot.index === root.preferredIndex
-                        color: "transparent"
-                        border { width: 2; color: Theme.fg }
-                        radius: width / 2
-                        z: -1
-                    }
-                }
-            }
         }
     }
 }
