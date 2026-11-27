@@ -107,19 +107,22 @@ Rectangle {
             width: fl.width
             spacing: 4
 
+            // 標題：和內容共用同一組內距——文字離外框上緣、左緣都是 16（= 內距 10 ＋ 列裡圖示的 6），
+            // 和圖示左緣對齊；標題到第一列圖示也是 16（下面留 6 ＋ 欄距 4 ＋ 列裡 6）
             Item {
                 width: parent.width
-                height: 24
+                height: hdr.implicitHeight + 12
                 Lb {
-                    x: 6 // 和列裡圖示的左緣對齊
-                    anchors.verticalCenter: parent.verticalCenter
+                    id: hdr
+                    x: 6
+                    y: 6
                     text: !root.on ? `${root.isWifi ? "wi-fi" : "bluetooth"} · off`
                         : root.ask ? "password"
                         : root.isWifi ? `networks · ${root.nets.length}` : `devices · ${root.bt?.discovering ? "searching" : root.devs.length}`
                 }
                 Lb {
-                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                    rightPadding: 4
+                    anchors { right: parent.right; verticalCenter: hdr.verticalCenter }
+                    rightPadding: 6
                     width: Math.min(implicitWidth, parent.width * 0.6)
                     elide: Text.ElideRight
                     visible: !!root.err || !!root.ask
