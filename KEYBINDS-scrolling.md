@@ -35,7 +35,7 @@
 
 ## Overview 裡
 
-點縮圖切工作區；方向鍵 / Tab 選、Enter 跳、Esc 取消。**scrolling 模式不支援拖曳視窗**，要搬視窗用 Super+Shift+數字。工作區直向排列，每條視窗帶整條縮放進縮圖（畫面外的欄也看得到）。
+點縮圖切工作區；方向鍵 / Tab 選、Enter 跳、Esc 取消。**scrolling 模式不支援拖曳視窗**，要搬視窗用 Super+Shift+數字。（2026-11-27 試過格狀模式：`config.json` 的 `overview.scrolling.enable` 改 false 就能拖曳，畫面外的欄也正常，但選擇維持直向 scrolling 模式）工作區直向排列，每條視窗帶整條縮放進縮圖（畫面外的欄也看得到）。
 
 ## 被移除 / 改變的舊 bind
 
