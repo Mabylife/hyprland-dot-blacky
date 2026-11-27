@@ -132,6 +132,29 @@ PanelWindow {
                 }
             }
 
+            // 時鐘點了開月曆（bar/CalendarMenu）：和通知一樣是點擊才有功能，所以滑過有圓角底色、游標是手指
+            Item {
+                id: clkHit
+                anchors.centerIn: clk
+                width: root.vert ? 52 : clk.width + 24
+                height: root.vert ? clk.height + 24 : 52
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Math.min(width, height) / 2
+                    color: Theme.s2
+                    opacity: clkHov.hovered || (root.menu === "cal" && root.menuOpen) ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                }
+                HoverHandler {
+                    id: clkHov
+                    cursorShape: Qt.PointingHandCursor
+                    // 只有點開之後，滑過時鐘才算「還在用」；單純滑過不會打開
+                    onHoveredChanged: if (!hovered) root.hoverMenu("cal", clkHit, false);
+                                      else if (root.menu === "cal" && root.menuOpen) root.menuHot = true
+                }
+                TapHandler { onTapped: root.toggleCal() }
+            }
+
             // 時鐘：12 小時制，和 waybar 一樣。直排時時、分上下疊，下面是 AM/PM 與日期
             BarStack {
                 id: clk
@@ -318,7 +341,8 @@ PanelWindow {
     // ---- 懸浮選單的開關（tray、Wi-Fi、藍牙、聲音共用一套）----
     // 滑過圖示 180ms 打開，離開圖示和選單 300ms 收起；同時只開一個，在圖示之間移動時直接換過去。
     // tray 右鍵＝釘住（點項目或再右鍵才收）；Wi-Fi 輸入密碼時保持開著
-    property string menu: ""        // "tray" | "wifi" | "bt" | "audio"
+    // 月曆例外：點時鐘才打開，之後一樣是離開時鐘和卡片就收起
+    property string menu: ""        // "tray" | "wifi" | "bt" | "audio" | "cal"
     property var menuIcon: null
     property bool menuHot: false
     property bool menuPinned: false
@@ -328,7 +352,8 @@ PanelWindow {
     property var statusIcon: null
     property string statusKind: ""
     property var audioIcon: null
-    readonly property var menuWin: menu === "tray" ? trayMenu : menu === "audio" ? audioMenu : statusMenu
+    property var calIcon: null
+    readonly property var menuWin: menu === "tray" ? trayMenu : menu === "audio" ? audioMenu : menu === "cal" ? calMenu : statusMenu
     readonly property bool menuKeep: menuHot || menuPinned || (menu !== "" && menuWin.hovered) || (menuWin === statusMenu && statusMenu.typing)
     function hoverMenu(kind, icon, on) {
         if (!on) { if (menuIcon === icon) menuHot = false; return; }
@@ -344,6 +369,12 @@ PanelWindow {
         if (menu === "tray" && menuIcon === icon && menuOpen && menuPinned) { menuPinned = false; menuOpen = false; return; }
         hoverMenu("tray", icon, true);
         menuPinned = true;
+        menuOpen = true;
+    }
+    function toggleCal() {
+        if (menu === "cal" && menuOpen) { menuOpen = false; return; }
+        hoverMenu("cal", clkHit, true);
+        calIcon = clkHit; // 打開時才算位置（直接綁 clkHit 的話，算的是排版完成前的座標）
         menuOpen = true;
     }
     onMenuKeepChanged: menuKeep ? menuOpenT.restart() : menuCloseT.restart()
@@ -366,6 +397,13 @@ PanelWindow {
         open: root.menuOpen && (root.menu === "wifi" || root.menu === "bt")
         kind: root.statusKind
         anchorY: root.iconY(root.statusIcon)
+    }
+    CalendarMenu {
+        id: calMenu
+        screen: root.screen
+        open: root.menuOpen && root.menu === "cal"
+        anchorY: root.iconY(root.calIcon)
+        onDismiss: root.menuOpen = false
     }
     AudioMenu {
         id: audioMenu

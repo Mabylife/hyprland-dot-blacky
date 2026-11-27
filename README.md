@@ -32,6 +32,7 @@ hl.layer_rule({ match = { namespace = "blacky-.*" }, no_anim = true })
 | `StatusMenu.qml` | Wi-Fi／藍牙懸浮選單 |
 | `AudioMenu.qml` | 音訊懸浮選單（輸出、輸入、各 app 音量） |
 | `BatteryCard.qml` | 電池卡片（電量、狀態、電源模式） |
+| `CalendarMenu.qml` | 月曆（點時鐘打開；左右鍵、滾輪換月，Esc 收起） |
 | **quick/** | |
 | `Quick.qml` | 控制中心（方格網排版：膠囊、圓形開關、滑桿、播放器、通知） |
 | `Picker.qml` | Wi-Fi／藍牙清單（控制中心與 bar 選單共用；連線、密碼、配對、忘記） |
