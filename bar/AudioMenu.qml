@@ -65,7 +65,7 @@ PanelWindow {
         Behavior on y { enabled: root.settled; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
         Behavior on height { enabled: root.settled; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
         clip: true
-        radius: Theme.corner(30)
+        radius: 20 + 18 // 同心：左下設定按鈕（圓角 20）＋ 內距 18
         color: Theme.s1
         border { width: 1; color: Theme.s2 }
         opacity: root.t

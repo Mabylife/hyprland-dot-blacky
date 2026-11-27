@@ -65,7 +65,7 @@ PanelWindow {
         Behavior on y { enabled: root.settled; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
         Behavior on height { enabled: root.settled; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
         clip: true
-        radius: Theme.corner(28)
+        radius: 20 + 10 // 同心：最上／最下一列（膠囊，圓角 20）＋ 內距 10
         color: Theme.s1
         border { width: 1; color: Theme.s2 }
         opacity: root.t
@@ -204,10 +204,9 @@ PanelWindow {
                 height: 48
                 Rectangle {
                     anchors.bottom: parent.bottom
-                    x: 4
                     width: backRow.width + 28
-                    height: 38
-                    radius: 19
+                    height: 40
+                    radius: 20 // 貼左下角：卡片 30 − 內距 10
                     color: Theme.sec
                     opacity: backHov.hovered ? 0.85 : 1
                     Row {

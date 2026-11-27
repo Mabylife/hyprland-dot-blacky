@@ -85,7 +85,7 @@ Rectangle {
     // потолок задаёт Quick: выше — список листается, а не выталкивает панель за экран
     property real max: Infinity
     height: Math.max(0, Math.min(list.height + 32, max))
-    radius: Theme.corner(30)
+    radius: 28 + 16 // 同心：最上／最下一列（膠囊，圓角 28）＋ 內距 16
     color: Theme.s2
 
     Flickable {

@@ -78,7 +78,7 @@ PanelWindow {
                 width: 470
                 height: col.height + 44
                 opacity: root.t
-                radius: Theme.corner(36)
+                radius: Theme.panelR // 同心：面板 48 − 內距 22 = 卡片 26
                 color: Theme.s1
                 border { width: 1; color: Theme.s2 }
                 focus: true
@@ -87,9 +87,9 @@ PanelWindow {
 
                 Column {
                     id: col
-                    x: 22
-                    y: 22
-                    width: parent.width - 44
+                    x: Theme.panelPad
+                    y: Theme.panelPad
+                    width: parent.width - 2 * Theme.panelPad
                     spacing: 16
 
                     Item {
@@ -174,14 +174,14 @@ PanelWindow {
                     Slider { icon: "\u{F00E0}"; visible: Sys.hasBri; value: Sys.bri; onMoved: v => Sys.setBri(v) }
                     Slider { icon: Sys.muted ? "\u{F075F}" : "\u{F057E}"; value: Sys.muted ? 0 : Sys.vol; onMoved: v => Sys.setVol(v) }
 
-                    // 迷你播放器：高 86、圓角 30。內外圓角同心——封面離邊 12，所以封面圓角 30 − 12 = 18；
+                    // 迷你播放器：高 86、圓角 = 面板卡片 26。內外圓角同心——封面離邊 12，所以封面圓角 26 − 12 = 14；
                     // 右邊「下一首」的圓形回饋區直徑 38，上下各留 24，右邊也留 24。背景是模糊的封面，跟著卡片的圓角裁切
                     Rectangle {
                         id: mini
                         visible: !!Media.player
                         width: parent.width
                         height: 86
-                        radius: Theme.corner(30)
+                        radius: Theme.cardR // 面板裡的卡片；封面圓角自動 = 26 − 12 = 14
                         color: Theme.s2
 
                         // 模糊封面背景（照 Caelestia / iOS 的播放卡片），上面疊一層卡片色讓字看得清楚
@@ -272,18 +272,18 @@ PanelWindow {
                             required property var modelData
                             readonly property var n: modelData
                             width: notes.width
-                            height: body.height + 32
+                            height: Math.max(body.height, 42) + 32
                             StateLayer { z: 1 }
-                            radius: Theme.corner(26)
+                            radius: Theme.cardR // 面板裡的卡片
                             color: Theme.s2
                             border { width: n.urgency === NotificationUrgency.Critical ? 1 : 0; color: Theme.red }
 
                             Rectangle {
-                                x: 18
+                                x: 16
                                 y: 16
                                 width: 42
                                 height: 42
-                                radius: 21
+                                radius: Theme.inner(Theme.cardR, 16) // 貼卡片左上角：26 − 16 = 10（圓角方形，像 iOS 通知的 app 圖示）
                                 color: Theme.s3
                                 Icon { anchors.centerIn: parent; text: "\u{F009A}"; visible: !nicon.visible }
                                 Image {
@@ -472,7 +472,7 @@ PanelWindow {
             anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
             width: val.width + 16
             height: val.height + 8
-            radius: Theme.corner(10)
+            radius: Theme.inner(27, (54 - height) / 2) // 同心：滑桿圓角 27 − 上下間距
             color: Theme.s2
             Lb { id: val; anchors.centerIn: parent; text: Math.round(sl.shown * 100) }
         }

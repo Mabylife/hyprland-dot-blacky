@@ -184,7 +184,7 @@ Scope {
                             x: (600 - width) / 2
                             y: -24 * (1 - c.drop)
                             opacity: c.drop
-                            radius: Theme.corner(Math.min(34, height / 2))
+                            radius: Math.min(27 + 16, height / 2) // 同心：左邊圖示圓（半徑 27）離邊 16
                             clip: true
                             color: Theme.s1
                             border { width: 1; color: c.crit ? Theme.red : Theme.fg }

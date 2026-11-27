@@ -51,6 +51,11 @@ Singleton {
     // ---- 尺寸與動畫 ----
     readonly property real s: 1                       // 版面以 1920×1080 設計，這台就是 1x
     function corner(r) { return r; }
+    // 同心圓角：貼在容器角落的元件，圓角 = 容器圓角 − 內距（反過來：容器 = 角落元件 + 內距）
+    function inner(outer, pad) { return Math.max(0, outer - pad); }
+    readonly property real panelR: 48   // 控制中心面板
+    readonly property real panelPad: 22
+    readonly property real cardR: inner(panelR, panelPad) // 面板裡的卡片（通知、播放器）＝ 26
     readonly property int t: 280
     readonly property var glide: [0.25, 1, 0.5, 1, 1, 1] // ease-out-quart
     // 12 小時制，和 waybar 的時鐘一樣
