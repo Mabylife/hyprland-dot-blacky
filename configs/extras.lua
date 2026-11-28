@@ -20,9 +20,9 @@ hl.bind(mainMod .. " + ALT + R", hl.dsp.exec_cmd(scripts .. "/record.sh screen s
 hl.bind(mainMod .. " + SHIFT + ALT + R", hl.dsp.exec_cmd(scripts .. "/record.sh region"))
 
 -- 3. 截圖後編輯（swappy：可標註、打馬賽克，存檔位置見 ~/.config/swappy/config）
---    原本的 Super+Shift+S（截圖直接存檔＋複製）不變
-hl.bind("Print", hl.dsp.exec_cmd([[grim -g "$(slurp)" - | swappy -f -]]))
-hl.bind(mainMod .. " + SHIFT + A", hl.dsp.exec_cmd([[grim -g "$(slurp)" - | swappy -f -]]))
+--    Super+Shift+S 是直接存檔＋複製；兩者都走 screenshot.sh，預設凍結畫面
+hl.bind("Print", hl.dsp.exec_cmd(scripts .. "/screenshot.sh edit"))
+hl.bind(mainMod .. " + SHIFT + A", hl.dsp.exec_cmd(scripts .. "/screenshot.sh edit"))
 
 -- 4. Scratchpad：隱藏的工作區，隨叫隨到
 hl.bind(mainMod .. " + ALT + S", hl.dsp.workspace.toggle_special("scratch"))

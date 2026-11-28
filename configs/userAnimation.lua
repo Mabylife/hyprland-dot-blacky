@@ -88,3 +88,15 @@ hl.animation({
 	speed = 5,
 	bezier = "wind",
 })
+
+-- 2026-11-29 切換焦點時的透明度（fadeSwitch）和變暗（fadeDim）原本沿用 fade 的 500ms overshot：
+-- 前半段幾乎不動、後面還衝過頭，邊框（100ms）早就換好了，變暗才慢慢跟上，看起來像延遲。
+-- 改成 200ms、一開始就動的 slow 曲線，和邊框一起完成
+for _, leaf in ipairs({ "fadeSwitch", "fadeDim" }) do
+	hl.animation({
+		leaf = leaf,
+		enabled = true,
+		speed = 2,
+		bezier = "slow",
+	})
+end

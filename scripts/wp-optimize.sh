@@ -68,8 +68,8 @@ trap 'rm -f "$WORKLIST" "$RESULTS" "$DIMS"' EXIT
 # 輸出（tab 分隔）: 動作  寬  高  大小  來源檔名  目標檔名
 #   動作 = SKIP / WORK / BAD
 scan_and_plan() {
-	python3 - "$WALLPAPERS" "$TARGET_W" "$TARGET_H" "$RECOMPRESS_OVER" <<-'PY'
-		import os, sys, warnings
+	python3 - "$WALLPAPERS" "$TARGET_W" "$TARGET_H" "$RECOMPRESS_OVER" "$QUALITY" <<-'PY'
+		import os, subprocess, sys, warnings
 		from PIL import Image
 
 		# 只讀檔頭、從不解碼，所以解壓縮炸彈的防護不適用 —— 關掉它，
@@ -77,7 +77,15 @@ scan_and_plan() {
 		Image.MAX_IMAGE_PIXELS = None
 		warnings.simplefilter("ignore")
 
-		d, tw, th, recompress_over = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+		d, tw, th, recompress_over, quality = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
+
+		def jpeg_quality(p):
+		    """ImageMagick 從量化表估的品質；讀不到就當 100（照舊重壓）"""
+		    try:
+		        return int(subprocess.run(["magick", "identify", "-format", "%Q", p + "[0]"],
+		                                  capture_output=True, text=True, timeout=10).stdout.strip())
+		    except Exception:
+		        return 100
 		EXT = ('.png', '.jpg', '.jpeg', '.gif', '.webp')
 
 		for f in sorted(os.listdir(d)):
@@ -102,8 +110,12 @@ scan_and_plan() {
 		    need_resize = max(tw / w, th / h) < 1
 		    need_convert = ext.lower() not in (".jpg", ".jpeg")
 		    need_rename = dst != f
+		    # 2026-11-28：多加「品質高於 QUALITY」。原本只看大小，細節多的圖（girls-rooftop-clouds）
+		    # 用 92 重壓完還是 > 1.5 MB，於是每次開桌布抽屜都再壓一次：畫質一代代變差、修改時間一直變，
+		    # 下游用修改時間當快取鍵的（wallfx 去背）就每次重做。已經是 QUALITY 以下的 JPEG 重壓也省不了什麼。
+		    # identify 只對超過門檻的大檔跑，平常一兩張，不影響掃描速度。
 		    need_recompress = (not need_resize and not need_convert
-		                       and size > recompress_over)
+		                       and size > recompress_over and jpeg_quality(p) > quality)
 
 		    action = "WORK" if (need_resize or need_convert or need_rename or need_recompress) else "SKIP"
 		    print(f"{action}\t{1 if need_resize else 0}\t{h}\t{size}\t{f}\t{dst}")

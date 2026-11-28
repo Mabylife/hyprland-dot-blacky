@@ -28,3 +28,6 @@ require("configs.extras")
 -- 2026-11-27 滾動佈局（niri 式）與 workspace overview；拿掉這兩行就回到 dwindle、沒有 overview
 require("configs.layout-scrolling")
 require("configs.overview")
+
+-- 2026-11-27 blacky 取代 waybar / swaync（bar、通知、控制中心）；拿掉這行並把 subscriptions.lua 的 waybar、swaync 取消註解就回到原本
+require("configs.blacky")
