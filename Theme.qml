@@ -45,11 +45,11 @@ Singleton {
     function clear(col) { return Qt.alpha(col, 0); }
     function on(col) { return Qt.colorEqual(col, accent) ? c("on_primary", "#3d2f00") : ink; }
 
-    // ---- 字型：和 waybar 一樣 ----
-    readonly property string ui: "JetBrainsMono Nerd Font"
-    readonly property string mono: "JetBrainsMono Nerd Font"
-    readonly property string dot: "JetBrainsMono Nerd Font"
-    readonly property string nf: "JetBrainsMono Nerd Font"
+    // ---- 字型：自 build 的 Maple Mono NFM TC（含 Nerd Font 圖示與繁中），和 kitty / VS Code 一致 ----
+    readonly property string ui: "Maple Mono NFM TC"
+    readonly property string mono: "Maple Mono NFM TC"
+    readonly property string dot: "Maple Mono NFM TC"
+    readonly property string nf: "Maple Mono NFM TC"
 
     // ---- 尺寸與動畫 ----
     readonly property real s: 1                       // 版面以 1920×1080 設計，這台就是 1x
