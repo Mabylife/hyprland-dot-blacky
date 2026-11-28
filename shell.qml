@@ -18,6 +18,19 @@ ShellRoot {
     id: shell
 
     property bool barShown: true
+    // quickshell-overview（Super+O）開著時，bar 要在它的模糊背景之上：見 Bar.qml 的 overlay
+    property bool overviewUp: false
+
+    Connections {
+        target: Hyprland
+        // 用 Hyprland 的 openlayer 事件而不是自己猜：事件到的時候 overview 一定已經出現，副本才會疊在它上面
+        // namespace 是 quickshell:overview-blur（enableBlur）或 quickshell:overview
+        function onRawEvent(event) {
+            if (event.name !== "openlayer" && event.name !== "closelayer") return;
+            if (!event.data.startsWith("quickshell:overview")) return;
+            shell.overviewUp = event.name === "openlayer";
+        }
+    }
 
     Quick {
         id: quick
@@ -39,6 +52,11 @@ ShellRoot {
                 screen: s.modelData
                 visible: shell.barShown
                 onTrayClicked: quick.toggle()
+            }
+            Bar {
+                screen: s.modelData
+                overlay: true
+                visible: shell.barShown && shell.overviewUp
             }
         }
     }

@@ -25,7 +25,17 @@ PanelWindow {
     implicitWidth: Math.ceil(78 * Theme.s)  // 在左邊時的寬度
     implicitHeight: Math.ceil(78 * Theme.s) // 在上方時的高度
     color: "transparent"
-    WlrLayershell.namespace: "blacky-bar"
+    WlrLayershell.namespace: overlay ? "blacky-bar-overlay" : "blacky-bar"
+
+    // overlay：overview 開著時疊在它上面的純顯示副本（shell.qml 建立）。
+    // Hyprland 同一層裡是「後出現的在上面」，layer_rule 的 order 只管 exclusive zone 排列、不管上下，
+    // 所以要等 overview 出現後再顯示一份在 Overlay 層。不佔 exclusive zone（本體已經佔了），
+    // 滑鼠全部穿透給 overview（點了等於點 overview 背景），選單、電池卡片也就不會在副本上打開
+    property bool overlay: false
+    WlrLayershell.layer: overlay ? WlrLayer.Overlay : WlrLayer.Top
+    exclusionMode: overlay ? ExclusionMode.Ignore : ExclusionMode.Auto
+    mask: overlay ? noInput : null
+    Region { id: noInput }
 
     readonly property int active: Hyprland.focusedWorkspace?.id ?? 0
     // 至少 5 個工作區（同 waybar 的 persistent-workspaces），有視窗或切到更後面的就多顯示
