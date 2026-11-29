@@ -12,7 +12,9 @@ hl.monitor({
 	mode = "1920x1080@120.0",
 	position = "0x0",
 	scale = 1,
-	vrr = 2,
+	-- 2026-11-29 原本 vrr = 2（全螢幕才開）：這片面板 vrrCapable: no，全螢幕時每一幀都在 log 噴
+	-- "No Adaptive sync support for output"，關掉
+	vrr = 0,
 
 	disabled = false,
 })

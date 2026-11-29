@@ -26,6 +26,13 @@ hl.config({
 	cursor = {
 		no_hardware_cursors = true,
 	},
+
+	render = {
+		-- 2026-11-29 預設 1：全螢幕的 app 送 HDR 色彩描述時自動把螢幕切成 HDR。VS Code（Electron，Wayland 原生）
+		-- 全螢幕會觸發，eDP-1 是 8-bit SDR 面板 → 反覆 modeset 卡住，並跳
+		-- "wide color gamut is enabled but the display is not in 10-bit mode"
+		cm_auto_hdr = 0,
+	},
 })
 
 hl.permission({ binary = "/usr/(bin|local/bin)/grim", type = "screencopy", mode = "allow" })
