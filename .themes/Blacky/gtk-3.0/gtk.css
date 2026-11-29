@@ -1,0 +1,8 @@
+/*
+ * Blacky：外觀全部是 WhiteSur-Dark-grey（whitesur-dark.css，由 build.sh 從它的 gresource 解出來），
+ * 只蓋掉底色，顏色在 blacky-colors.css（matugen 產生）。
+ * 為什麼要自己的主題：GTK3 app 和 Zen（Gecko 從 GTK3 主題讀系統顏色）在主題名改變時會重讀主題檔，
+ * 但不會重讀 ~/.config/gtk-3.0/gtk.css。換色後 gtk-reload theme 切一下主題名，就能不重開 app 換色。
+ */
+@import url("whitesur-dark.css");
+@import url("blacky-colors.css");

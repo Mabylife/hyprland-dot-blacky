@@ -1,0 +1,38 @@
+# ytm-player colors
+# Generated with Matugen
+
+[colors]
+# ansi_default = 用終端機自己的背景色（等於透明，讓 kitty 的背景/模糊透出來）
+background = "ansi_default"
+playback_bar_bg = "ansi_default"
+
+foreground = "{{colors.on_surface.default.hex}}"
+text = "{{colors.on_surface.default.hex}}"
+muted_text = "{{colors.outline.default.hex}}"
+
+primary = "{{colors.primary.default.hex}}"
+secondary = "{{colors.secondary.default.hex}}"
+# amtui 的 highlight：整套配色裡唯一飽和的一支，用來標「播放中」。
+# tertiary 在多數桌布下太接近前景色，分不出來。
+accent = "{{colors.primary.default.hex}}"
+success = "{{colors.tertiary.default.hex}}"
+warning = "{{colors.tertiary_fixed_dim.default.hex}}"
+error = "{{colors.error.default.hex}}"
+
+surface = "{{colors.surface_container.default.hex}}"
+border = "{{colors.outline_variant.default.hex}}"
+selected_item = "{{colors.surface_container_high.default.hex}}"
+
+active_tab = "{{colors.primary.default.hex}}"
+inactive_tab = "{{colors.outline.default.hex}}"
+progress_filled = "{{colors.primary.default.hex}}"
+progress_empty = "{{colors.outline_variant.default.hex}}"
+
+lyrics_played = "{{colors.outline.default.hex}}"
+lyrics_current = "{{colors.primary.default.hex}}"
+lyrics_upcoming = "{{colors.on_surface.default.hex}}"
+
+# 以下兩個 ytm 本身不認得（會被忽略），是 ~/.local/bin/ytm wrapper 拿來組
+# Textual theme 用的：Textual 會從這組色推導 scrollbar / 游標 / panel 等變數。
+derive_background = "{{colors.surface.default.hex}}"
+panel = "{{colors.surface_container_high.default.hex}}"

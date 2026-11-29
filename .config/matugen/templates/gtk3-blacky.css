@@ -1,0 +1,35 @@
+/*
+ * matugen → ~/.themes/Blacky/gtk-3.0/blacky-colors.css（2026-11-29）
+ * GTK3 app 的底色，同時也是 Zen 介面的顏色來源：Zen 的 userChrome.css 用 Gecko 的系統顏色
+ *   -moz-dialog / -moz-dialogtext ← #MozillaGtkWidget（Gecko 內部的隱藏視窗）
+ *   Menu                          ← menu
+ * 和 blacky 一致：底色 surface_container_lowest（= Theme.s1），選單往上一階。
+ *
+ * 一般 GTK3 視窗：要蓋過 WhiteSur 的 .background／.background.csd（#333333）。
+ * 排除 .popup：彈出視窗在 WhiteSur 是透明的（圓角選單），要保持透明
+ */
+
+.background:not(.popup),
+.background.csd:not(.popup) {
+  background-color: {{colors.surface_container_lowest.default.hex}};
+  color: {{colors.on_surface.default.hex}};
+}
+
+/* Gecko（Zen、Firefox）讀系統顏色用的是自己建的隱藏 popup 視窗，名稱 MozillaGtkWidget；
+   popup 在 WhiteSur 是透明的，所以用 id 直接指名它（只影響 Gecko） */
+#MozillaGtkWidget.background {
+  background-color: {{colors.surface_container_lowest.default.hex}};
+  color: {{colors.on_surface.default.hex}};
+}
+
+headerbar,
+.titlebar {
+  background-color: {{colors.surface_container_lowest.default.hex}};
+}
+
+menu,
+.menu,
+.context-menu,
+popover.background {
+  background-color: {{colors.surface_container.default.hex}};
+}

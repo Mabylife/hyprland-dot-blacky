@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Figma（PWA）：系統 Chromium 以 app 視窗開 figma.com
+# 取代 AUR figma-linux（Electron 30 / Chromium 124，已停止維護；啟動時會在背景多載入 4 份 figma.com 當主題預覽，
+# 實測多佔約 1.9GB 記憶體、熱啟動慢約 8 秒）。量測與比較見 ~/figma-perf-report.md
+#
+# 刻意偏離預設：
+#   --user-data-dir  用 Figma 專用的 profile，和平常的 Chromium 分開（沒有擴充功能干擾，也方便日後重測）
+#   Wayland 由 ~/.config/chromium-flags.conf 的 --ozone-platform=wayland 提供，這裡不重複
+# 用法：figma [figma.com 網址]   不給網址就開最近檔案
+exec chromium --user-data-dir="$HOME/.config/chromium-figma" --app="${1:-https://www.figma.com/files/recents-and-sharing}"

@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# bak — 改設定前的備份，集中放，不在原地留 .bak 檔。
+#
+#   bak FILE|DIR...     複製到 ~/.local/state/config-backups/<今天>/<相對路徑>
+#   bak -l FILE         列出這個檔案所有日期的備份
+#
+# 相對路徑：~/.config 底下的去掉 ~/.config（hypr/configs/extras.lua），
+# 其他 home 底下的放在 home/（home/.zshrc），home 以外的放在 root/（root/etc/...）。
+# 同一天同一個檔案備份第二次 → 加 .2、.3，不覆蓋第一份（第一份才是當天改之前的原樣）。
+#
+# 2026-11-28 取代原本「在原地放 <檔名>.bak-YYYY-MM-DD」的做法：~/.config 被 .bak 塞滿，
+# 檔案管理員和 VS Code 都很亂。舊的 .bak 已經用同樣的規則搬進來。
+set -euo pipefail
+
+ROOT="${XDG_STATE_HOME:-$HOME/.local/state}/config-backups"
+
+rel() {
+    local p
+    p="$(realpath -s -- "$1")"
+    case "$p" in
+        "$HOME/.config/"*) printf '%s' "${p#"$HOME/.config/"}" ;;
+        "$HOME/"*)         printf 'home/%s' "${p#"$HOME/"}" ;;
+        *)                 printf 'root%s' "$p" ;;
+    esac
+}
+
+if [ "${1:-}" = "-l" ]; then
+    [ -n "${2:-}" ] || { echo "用法：bak -l FILE" >&2; exit 1; }
+    r="$(rel "$2")"
+    shopt -s nullglob
+    found=0
+    for f in "$ROOT"/*/"$r" "$ROOT"/*/"$r".[0-9]*; do
+        printf '%s\n' "$f"; found=1
+    done
+    [ "$found" = 1 ] || echo "沒有 $r 的備份" >&2
+    exit 0
+fi
+
+[ $# -gt 0 ] || { sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+
+day="$(date +%F)"
+for src in "$@"; do
+    [ -e "$src" ] || { echo "bak：找不到 $src" >&2; exit 1; }
+    dest="$ROOT/$day/$(rel "$src")"
+    n=1; out="$dest"
+    while [ -e "$out" ]; do n=$((n + 1)); out="$dest.$n"; done
+    mkdir -p "$(dirname "$out")"
+    cp -a -- "$src" "$out"
+    printf '%s\n' "$out"
+done

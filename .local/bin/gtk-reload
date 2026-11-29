@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""gtk-reload theme：matugen 換色後，讓 GTK3 app 和 Zen 不用重開就跟上新配色（2026-11-29）
+
+GTK3 app 和 Zen（Gecko 從 GTK3 主題讀系統顏色）會在「主題名改變」時重讀主題檔，
+所以先切到 WhiteSur-Dark-grey 再切回 Blacky。實測 Zen 介面當場變色。
+
+libadwaita（Nautilus 等）做不到：它只在啟動時讀 ~/.config/gtk-4.0/gtk.css，
+切主題名不會重讀，也不吃主題目錄的 CSS（實測），只能下次開才換色。
+"""
+import subprocess
+import sys
+import time
+
+IFACE = "org.gnome.desktop.interface"
+
+
+def gsettings(*args):
+    return subprocess.run(["gsettings", *args], capture_output=True, text=True).stdout.strip()
+
+
+def reload_theme():
+    if gsettings("get", IFACE, "gtk-theme") != "'Blacky'":
+        return  # 沒在用 Blacky 主題就不動
+    gsettings("set", IFACE, "gtk-theme", "WhiteSur-Dark-grey")
+    # 兩次設定太近的話 app 可能只看到最後的值（等於沒變），就不會重讀
+    time.sleep(0.3)
+    gsettings("set", IFACE, "gtk-theme", "Blacky")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["theme"]:
+        reload_theme()
+    else:
+        sys.exit(__doc__)

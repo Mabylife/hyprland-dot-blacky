@@ -1,0 +1,6 @@
+# 2026-11-27 截圖編輯器設定（從 rice 挑回來的功能，見 ~/.config/hypr/configs/extras.lua）
+# 存檔和原本 screenshot.sh 同一個資料夾
+[Default]
+save_dir=$HOME/Pictures/Screenshots
+save_filename_format=screenshot-%Y%m%d-%H%M%S.png
+early_exit=true

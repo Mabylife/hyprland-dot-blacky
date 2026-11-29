@@ -1,0 +1,67 @@
+[config.wallpaper]
+# 2026-11-28 轉場改由 blacky 畫（移植自 pocket-dots 的 wallfx）；blacky 沒開時這支腳本會自己退回 awww 淡入
+# 原本：awww img --transition-type center --transition-step 100 --transition-duration 1 --transition-fps 120 '{{ image }}'
+command = "~/.config/quickshell/blacky/wallfx/set-wallpaper.sh '{{ image }}'"
+set = true
+
+[templates.kitty]
+input_path = '~/.config/matugen/templates/kitty-colors.conf'
+output_path = '~/.config/kitty/colors.conf'
+post_hook = "kill -SIGUSR1 $(pidof kitty)"
+
+[templates.hyprland]
+input_path = '~/.config/matugen/templates/hyprland-colors.conf'
+output_path = '~/.config/hypr/colors.conf'
+# no reload here: only hyprlock reads colors.conf, at launch. The
+# hyprland-lua template below triggers the one reload Hyprland needs.
+
+[templates.cava]
+input_path = '~/.config/matugen/templates/matugen-cava'
+output_path = '~/.config/cava/config'
+post_hook = 'pkill -SIGUSR1 cava' 
+
+[templates.vesktop]
+input_path = '~/.config/matugen/templates/midnight-discord.css'
+output_path = '~/.config/vesktop/themes/matugen.css'
+
+# 2026-11-29 GTK3 的底色寫進自己的主題 Blacky（沿用 WhiteSur 的樣式），Zen 也從這裡讀介面顏色。
+# 原本輸出到 ~/.config/gtk-3.0/colors.css，但沒有任何地方 import 它，等於沒作用
+[templates.gtk3]
+input_path = '~/.config/matugen/templates/gtk3-blacky.css'
+output_path = '~/.themes/Blacky/gtk-3.0/blacky-colors.css'
+# 切一下主題名，GTK3 app 和 Zen 當場重讀（不用重開）
+post_hook = '~/.local/bin/gtk-reload theme'
+
+# 2026-11-29 Nautilus 等 libadwaita app 不吃 GTK 主題（WhiteSur），只讀 ~/.config/gtk-4.0/gtk.css；
+# 用自己的範本，配色和 blacky 一致（近黑底、中性強調色）。
+# libadwaita 只在啟動時讀這個檔，切主題名也不會重讀、也不吃主題目錄的 CSS（2026-11-29 實測），
+# 所以開著的 Nautilus 等 app 要下次開才換色。自動重開試過，工作區會跑、重開的一秒很怪，已拿掉
+[templates.gtk4]
+input_path = '~/.config/matugen/templates/gtk4-colors.css'
+output_path = '~/.config/gtk-4.0/gtk.css'
+
+[templates.hyprland-lua]
+input_path = '~/.config/matugen/templates/hyprland-colors.lua'
+output_path = '~/.config/hypr/colors.lua'
+post_hook = 'hyprctl reload'
+
+[templates.ytm]
+input_path = '~/.config/matugen/templates/ytm-theme.toml'
+output_path = '~/.config/ytm-player/theme.toml'
+# ~/.local/bin/ytm re-reads theme.toml on SIGUSR1.  The ^ anchor matters: it
+# keeps the pattern from matching the shell that runs this hook.
+post_hook = "pkill -USR1 -f '^/usr/bin/python .*/ytm$' || true"
+
+[config]
+fallback_color = "#251F2C"
+# 2026-11-27 workspace overview（AUR 版裝在 /etc/xdg，模組透過 symlink 讀這個檔案，見 ~/.config/hypr/system/qs-overview-aur-link.sh）
+[templates.quickshell_overview]
+input_path = '~/.config/matugen/templates/quickshell-overview.qml'
+output_path = '~/.config/quickshell/overview/Appearance.colors.qml'
+# 透過 symlink 讀的配色不會熱重載（2026-11-27 實測），所以換桌布後重啟 overview。^ 錨點避免 pkill 殺到跑這個 hook 的 shell
+post_hook = "pkill -f '^qs -c overview$'; cd ~ && setsid -f qs -c overview >/dev/null 2>&1"
+
+# 2026-11-27 blacky（取代 waybar/swaync 的 Quickshell shell）的配色；Theme.qml 會監看這個檔，自動換色
+[templates.blacky]
+input_path = '~/.config/matugen/templates/blacky-colors.json'
+output_path = '~/.config/quickshell/blacky/colors.json'

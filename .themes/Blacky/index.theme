@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=Blacky
+Comment=WhiteSur-Dark-grey + blacky 的 matugen 底色（2026-11-29）
+
+[X-GNOME-Metatheme]
+GtkTheme=Blacky
+IconTheme=WhiteSur-grey-dark
