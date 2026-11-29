@@ -36,10 +36,41 @@ Singleton {
     readonly property bool live: rec || micUse.linkGroups.length > 0
 
     // ---- 亮度 ----
+    // 兩條：筆電（合蓋時藏起來，背光被 lid bind 設成 0）和外接螢幕（DDC，實際有在顯示時才出現）。
+    // 外接只能停在 extMarks 的分段點上（滑桿會 snap），筆電背光是無段的
     readonly property real bri: Backlight.value
-    readonly property bool hasBri: !!Backlight.dev
+    readonly property bool hasBri: !!Backlight.dev && !Ddc.lidClosed
     function setBri(v) { Backlight.set(v); }
+    readonly property real extBri: Ddc.value
+    readonly property bool hasExtBri: Ddc.active
+    readonly property var extMarks: Ddc.marks
+    function setExtBri(v) { Ddc.set(v); }
     Binding { target: Backlight; property: "steps"; value: Theme.state.briSteps }
+
+    // 記住亮度（Theme.state.briLaptop／briMonitor）。
+    // 筆電：開蓋時才記，而且原始值要大於 10——合蓋的 0 和 hypridle 調暗的 `brightnessctl -s set 10` 都不是使用者要的亮度。
+    // 等 1 秒再記：拖曳、按鍵連按時不要每一步都寫檔
+    Timer {
+        id: saveLaptop
+        interval: 1000
+        onTriggered: if (!Ddc.lidClosed && Backlight.raw() > 10) Theme.state.briLaptop = Backlight.value
+    }
+    Connections {
+        target: Backlight
+        function onValueChanged() { saveLaptop.restart(); }
+    }
+    // 外接：顯示中時看到的值都記（包含螢幕自己的按鈕改的）；從不顯示變成顯示（KVM 切回來、螢幕開機）時還原。
+    // 讀值時 value 比 active 先更新，所以切回來那一刻讀到的值（可能是另一台改的）不會被記下來
+    Connections {
+        target: Ddc
+        function onValueChanged() { if (Ddc.active) Theme.state.briMonitor = Ddc.value; }
+        function onActiveChanged() {
+            if (!Ddc.active) return;
+            const s = Theme.state.briMonitor;
+            if (s < 0) Theme.state.briMonitor = Ddc.value;
+            else if (Math.abs(s - Ddc.value) > 1e-3) Ddc.set(s);
+        }
+    }
 
     // ---- 鍵盤配置 ----
     property string kbd: ""

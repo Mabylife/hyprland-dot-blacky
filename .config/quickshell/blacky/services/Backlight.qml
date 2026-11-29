@@ -7,7 +7,7 @@ import QtQuick
 
 // 螢幕亮度（做法同 Caelestia）：不寫死裝置，用 brightnessctl 預設的那個（第一個 backlight）。
 // 數值讀 sysfs：檔案本身不會觸發 inotify，但寫入亮度會送 uevent change，所以等 udev 通知，不用輪詢。
-// 沒有背光（桌機）時 dev 是空的、value 為 0。外接螢幕的 DDC 亮度（ddcutil）沒有做
+// 沒有背光（桌機）時 dev 是空的、value 為 0。外接螢幕的 DDC 亮度在 Ddc.qml
 Singleton {
     id: root
 
@@ -16,6 +16,8 @@ Singleton {
     property int steps: 20        // 按鍵調整的分格數（Sys 從設定帶入）
     signal moved()                // 每次 uevent 都送（就算數值沒變，例如已經最亮還按），給 OSD 用
 
+    // 目前的原始值（0…max_brightness），給 Sys 判斷要不要記住
+    function raw() { return Math.round(value * (parseInt(max.text()) || 0)); }
     function read() {
         cur.reload();
         const v = parseInt(cur.text());

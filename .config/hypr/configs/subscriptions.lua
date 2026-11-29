@@ -66,4 +66,5 @@ end)
 
 -- latop lid
 hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd("brightnessctl -d 'intel_backlight' set 0"), { locked = true })
-hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("brightnessctl -d 'intel_backlight' set 100%"), { locked = true })
+-- 開蓋：還原合蓋前的亮度（blacky 記在 state.json），不是固定 100%
+hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("~/.config/hypr/scripts/lid-open.sh"), { locked = true })

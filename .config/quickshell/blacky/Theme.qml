@@ -96,6 +96,10 @@ Singleton {
             property bool barTitle: false
             property bool quickHover: true                  // 滑到右邊緣會探出控制中心
             property int briSteps: 20
+            // 記住的亮度（0…1，-1＝還沒記過）。筆電：合蓋的 0 和 hypridle 調暗的值不記，開蓋時由
+            // hypr/scripts/lid-open.sh 讀這裡還原（不是固定 100%）；外接：DDC 恢復顯示時還原
+            property real briLaptop: -1
+            property real briMonitor: -1
             property int unread: 0
             property bool trayTint: true                    // tray 圖示染成單色（false：保留 app 原本的顏色）
             // 不顯示在 tray 的 app（id 或標題含這些字，不分大小寫）。nm-applet、blueman-applet 照常在背景當密碼／配對代理，

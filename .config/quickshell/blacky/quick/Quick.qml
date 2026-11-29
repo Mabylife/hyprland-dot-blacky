@@ -19,6 +19,8 @@ PanelWindow {
     signal portalRequested
 
     property bool open: false
+    // 開著時外接螢幕的 DDC 狀態輪詢快一點
+    Binding { target: Ddc; property: "watch"; value: root.open }
     // peeked：滑到右緣探出來的（EdgeHover）。不搶鍵盤，游標離開面板就自己收起
     property bool peeked: false
     function toggle() { peeked = false; open = !open; }
@@ -185,6 +187,7 @@ PanelWindow {
                         width: parent.width
                         spacing: Theme.ccGap // 組內＝方格網間距
                         Slider { icon: "\u{F00E0}"; visible: Sys.hasBri; value: Sys.bri; onMoved: v => Sys.setBri(v) }
+                        Slider { icon: "\u{F0379}"; visible: Sys.hasExtBri; value: Sys.extBri; marks: Sys.extMarks; onMoved: v => Sys.setExtBri(v) }
                         Slider { icon: Sys.muted ? "\u{F075F}" : "\u{F057E}"; value: Sys.muted ? 0 : Sys.vol; onMoved: v => Sys.setVol(v) }
                     }
 
@@ -448,12 +451,24 @@ PanelWindow {
         Caption { anchors.horizontalCenter: parent.horizontalCenter; text: tile.name; px: 10; color: tile.picked ? Theme.fg : Theme.grey }
     }
     // 滑桿：已填滿的部分是實心膠囊＋圖示，空的部分是細線
+    // marks（0…1，由小到大）不是空的 → snap 滑桿：只停在這些點上，細線上畫凸點當 checkpoint（外接螢幕的 DDC 亮度）
     component Slider: Rectangle {
         id: sl
         property real value
         property string icon
+        property var marks: []
+        // 換點的緩衝：要比目前的點更靠近新點這麼多（佔整條的比例）才換，拖在兩點正中間時不會來回跳
+        property real buffer: 0.04
         signal moved(real v)
+        readonly property bool snap: marks.length > 1
         readonly property real shown: area.pressed ? area.v : value
+        function nearest(v) {
+            let k = 0;
+            for (let i = 1; i < marks.length; i++) if (Math.abs(marks[i] - v) < Math.abs(marks[k] - v)) k = i;
+            return k;
+        }
+        // 膠囊右端半圓的圓心：value 停在 m 時，凸點剛好被膠囊的圓頭蓋住
+        function markX(m) { return Math.max(height, width * m) - height / 2; }
         width: col.width
         height: Math.round(Theme.ccUnit * 0.7) // 56
         radius: height / 2
@@ -467,6 +482,19 @@ PanelWindow {
             radius: 1
             color: Theme.mute
             opacity: 0.6
+        }
+        // checkpoint：兩端不畫（左端在膠囊底下，右端在數值框底下）
+        Repeater {
+            model: sl.snap ? sl.marks.slice(1, -1) : []
+            Rectangle {
+                required property real modelData
+                x: sl.markX(modelData) - width / 2
+                anchors.verticalCenter: parent.verticalCenter
+                width: 6
+                height: 6
+                radius: 3
+                color: Theme.mute
+            }
         }
         Rectangle {
             width: Math.max(height, sl.width * sl.shown)
@@ -492,10 +520,21 @@ PanelWindow {
             anchors.fill: parent
             preventStealing: true
             function set(x) { v = Math.max(0, Math.min(1, x / width)); sl.moved(v); }
+            // snap：按下直接跳到最近的點；拖曳時要越過 buffer 才換點，而且只在換點時送出（DDC 一次寫入要 60ms）
+            property int idx: 0
+            function snapTo(x, sticky) {
+                const raw = Math.max(0, Math.min(1, x / width));
+                let k = sl.nearest(raw);
+                if (sticky && k !== idx && Math.abs(raw - sl.marks[idx]) - Math.abs(raw - sl.marks[k]) < sl.buffer) k = idx;
+                if (sticky && k === idx) return;
+                idx = k;
+                v = sl.marks[k];
+                sl.moved(v);
+            }
             // 放開時才固定：從右緣探出的面板一固定就會拿到鍵盤（None → Exclusive），Hyprland 這時會
             // 放掉所有滑鼠按鍵——探出後的第一次拖曳會拖到點擊處就中斷
-            onPressed: e => set(e.x)
-            onPositionChanged: e => set(e.x)
+            onPressed: e => sl.snap ? snapTo(e.x, false) : set(e.x)
+            onPositionChanged: e => sl.snap ? snapTo(e.x, true) : set(e.x)
             onReleased: root.pin()
             // 滾輪：一格＝5%；觸控板（有手勢階段，滾輪沒有）慢 4 倍，否則一滑就半條。
             // 累積到 2% 才送：觸控板的小步會被亮度的四捨五入吃掉，而且每步都會呼叫 brightnessctl。
@@ -503,6 +542,16 @@ PanelWindow {
             // 同 Qt 的 Slider：自然捲動（inverted）不反轉，往右、往前推＝變大
             onWheel: e => {
                 wacc += (e.inverted ? -1 : 1) * (e.angleDelta.y || -e.angleDelta.x) / 120 * 0.05 * (e.phase === Qt.NoScrollPhase ? 1 : 0.25);
+                // snap：累積滿一格滾輪（5%）才跳一個點；數值不在點上時（螢幕自己的按鈕改過）跳到該方向的下一個點
+                if (sl.snap) {
+                    if (Math.abs(wacc) < 0.05)
+                        return;
+                    const e = 1e-3;
+                    const next = wacc > 0 ? sl.marks.find(m => m > sl.value + e) : sl.marks.slice().reverse().find(m => m < sl.value - e);
+                    wacc = 0;
+                    if (next !== undefined) sl.moved(next);
+                    return;
+                }
                 if (Math.abs(wacc) < 0.02)
                     return;
                 sl.moved(Math.max(0, Math.min(1, sl.shown + wacc)));
