@@ -38,8 +38,10 @@ hl.bind("CTRL + SHIFT + Escape", function()
 end)
 
 -- 5. 夜燈（hyprsunset，排程在 ~/.config/hypr/hyprsunset.conf：20:00 變暖、07:00 恢復）
+--    走 systemd user service 而不是直接 exec：hyprsunset 會在休眠／喚醒後消失，
+--    ~/.config/systemd/user/hyprsunset.service.d/restart.conf 讓它自動重啟（2026-11-30）
 hl.on("hyprland.start", function()
-	hl.exec_cmd("hyprsunset")
+	hl.exec_cmd("systemctl --user start hyprsunset.service")
 end)
 --    Super+Alt+N：暫時關掉 / 重新打開夜燈
 hl.bind(mainMod .. " + ALT + N", hl.dsp.exec_cmd(scripts .. "/nightlight.sh"))
