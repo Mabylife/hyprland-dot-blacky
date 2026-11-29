@@ -7,8 +7,8 @@ Mabylife 的 Quickshell shell，取代原本桌面（BlackyArch）的 waybar 和
 - 只畫畫面，不改任何系統設定（glyph 原本會改 Hyprland、kitty、gtk、螢幕、輸入）
 
 啟動：`qs -c blacky`
-指令：`qs -c blacky ipc call blacky toggleQuick`、`toggleBar`
-Hyprland 快捷鍵：`hl.dsp.global("blacky:quick")`、`hl.dsp.global("blacky:bar")`
+指令：`qs -c blacky ipc call blacky toggleQuick`、`toggleBar`、`toggleWallpaper`、`togglePower`
+Hyprland 快捷鍵：`hl.dsp.global("blacky:quick")`、`hl.dsp.global("blacky:bar")`、`hl.dsp.global("blacky:wallpaper")`、`hl.dsp.global("blacky:power")`
 狀態（勿擾等）：`~/.local/state/blacky/state.json`
 
 Hyprland 設定要加這條（否則 Hyprland 會給 blacky 的視窗加「從螢幕邊緣滑入」的動畫，bar、選單、控制中心的出現動畫都由 blacky 自己畫）：
@@ -40,6 +40,8 @@ hl.layer_rule({ match = { namespace = "blacky-.*" }, no_anim = true })
 | **osd/** | |
 | `Osd.qml` | 通知小島、頂端閃光、右緣音量／亮度、底部進度 |
 | `EdgeLight.qml` | 邊緣發光條 |
+| **power/** | |
+| `Power.qml` | 電源選單（Super+G，取代 wlogout）：鎖定、睡眠點一下；登出、重開、關機要長按。`BLACKY_POWER_DRYRUN=1` 只印指令不執行 |
 | **wallpaper/** | 桌布抽屜（Super+W），取自 `~/Projects/custom_quickshells/wallpaper_picker`，改成從 bar 滑出的直向面板 |
 | `Drawer.qml` | 抽屜視窗：位置、滑出動畫、鍵盤；內容打開才建立 |
 | `Browser.qml` | 清單、搜尋、套用（matugen）、停用／復原、啟動進度（optimizing → colors → thumbs → outlines：幫 wallfx 去背新桌布 → loading） |
