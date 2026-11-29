@@ -1,0 +1,9 @@
+# matugen 依桌布產生的檔案（每次換桌布都會變）
+.config/kitty/colors.conf
+.config/cava/config
+.config/quickshell/overview/Appearance.colors.qml
+.themes/Blacky/gtk-3.0/blacky-colors.css
+# build.sh 從 WhiteSur 的 gresource 解出來的樣式與圖檔，重跑 build.sh 就會產生
+.themes/Blacky/gtk-3.0/*
+!.themes/Blacky/gtk-3.0/gtk.css
+!.themes/Blacky/gtk-3.0/gtk-dark.css
