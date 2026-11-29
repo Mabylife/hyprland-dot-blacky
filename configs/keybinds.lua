@@ -16,7 +16,7 @@ hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("~/.config/hypr/scripts/scree
 hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("walker -m clipboard"))
 hl.bind(mainMod .. " + C", hl.dsp.exec_cmd("hyprpicker -a"))
 hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd(fileManager .. " ~/Pictures/wallpapers"))
--- Super+S / H / R / W 由 blacky 負責，見 blacky.lua
+-- Super+S / H / R / W / G 由 blacky 負責，見 blacky.lua
 
 -- Windows Control
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())
@@ -62,7 +62,6 @@ end
 -- System Control
 hl.bind("CTRL + ALT + Delete", hl.dsp.exit())
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
-hl.bind(mainMod .. " + G", hl.dsp.exec_cmd("wlogout"))
 hl.bind("SHIFT + CTRL + W", hl.dsp.exec_cmd("~/.config/hypr/scripts/audio-toggle.sh"))
 hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("~/.config/hypr/scripts/volume.sh --dec"), { locked = true })
 hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("~/.config/hypr/scripts/volume.sh --inc"), { locked = true })

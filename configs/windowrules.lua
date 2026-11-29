@@ -49,12 +49,6 @@ hl.window_rule({
 })
 
 hl.layer_rule({
-	name = "wlogout-blur",
-	match = { namespace = "logout_dialog" },
-	blur = true,
-})
-
-hl.layer_rule({
 	name = "wallpaper-picker-blur",
 	match = { namespace = "wallpaper-picker" },
 	blur = true,
