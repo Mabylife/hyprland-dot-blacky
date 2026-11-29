@@ -50,12 +50,16 @@ Singleton {
     readonly property bool dual: Displays.dual
 
     // 記住亮度（Theme.state.briLaptop／briMonitor）。
-    // 筆電：開蓋時才記，而且原始值要大於 10——合蓋的 0 和 hypridle 調暗的 `brightnessctl -s set 10` 都不是使用者要的亮度。
+    // 筆電：開蓋時才記，而且不記 0 和剛好 10（hypridle 調暗的 `brightnessctl -s set 10`）。
+    // 0 不記：合蓋也是設 0；而且開蓋時還原成全黑沒有意義，手動拉到 0 再開關蓋子會回到之前記的亮度
     // 等 1 秒再記：拖曳、按鍵連按時不要每一步都寫檔
     Timer {
         id: saveLaptop
         interval: 1000
-        onTriggered: if (!Ddc.lidClosed && Backlight.raw() > 10) Theme.state.briLaptop = Backlight.value
+        onTriggered: {
+            const r = Backlight.raw();
+            if (!Ddc.lidClosed && r > 0 && r !== 10) Theme.state.briLaptop = Backlight.value;
+        }
     }
     Connections {
         target: Backlight

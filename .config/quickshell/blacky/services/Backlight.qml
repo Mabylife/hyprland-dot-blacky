@@ -25,10 +25,11 @@ Singleton {
     }
     // value 立刻更新，不等 brightnessctl 和 uevent；自己的寫入還在途中時不讀那些 uevent，之後再對齊
     // 用原始數值而不是百分比：四捨五入到 % 會打亂 step() 的分格（81% → 往上 → 99，而不是 100）
+    // 刻意可以拉到 0（背光全關）：要調回來用滑桿或亮度鍵（brightness.sh 從 0 加一格是 10%）
     function set(v) {
         const m = parseInt(max.text()) || 0;
         if (!m) return;
-        const raw = Math.round(Math.max(0.01, Math.min(1, v)) * m);
+        const raw = Math.round(Math.max(0, Math.min(1, v)) * m);
         value = raw / m;
         sync.restart();
         Quickshell.execDetached(["brightnessctl", "-q", "-d", dev.slice(dev.lastIndexOf("/") + 1), "set", String(raw)]);
