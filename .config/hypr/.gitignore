@@ -1,0 +1,10 @@
+# matugen 依桌布自動產生，換桌布就會變
+colors.conf
+colors.lua
+current_wallpaper
+
+# 改用 git 後不再需要手動備份
+backups/
+*.bak*
+
+node_modules/

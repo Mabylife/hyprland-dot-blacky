@@ -1,0 +1,21 @@
+{
+    "$schema": "https://githubusercontent.com",
+    "runtime": {
+        "version": "LuaJIT",
+        "path": [
+            "?.lua",
+            "?/init.lua"
+        ]
+    },
+    "workspace": {
+        "library": [
+            "/usr/share/hypr/stubs"
+        ],
+        "checkThirdParty": "Disable"
+    },
+    "diagnostics": {
+        "globals": [
+            "hl"
+        ]
+    }
+}
