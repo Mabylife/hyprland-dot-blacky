@@ -58,11 +58,12 @@ dec_volume() {
 }
 
 # Toggle Mute
+# 2026-11-29 加上 volume_notif：blacky 會略過這類通知，靜音改由螢幕右側的條顯示，不再多彈一張通知卡
 toggle_mute() {
 	if [ "$(pamixer --get-mute)" == "false" ]; then
-		pamixer -m && notify-send -e -u low -i "$iDIR/volume-mute.png" " Mute"
+		pamixer -m && notify-send -e -h string:x-canonical-private-synchronous:volume_notif -u low -i "$iDIR/volume-mute.png" " Mute"
 	elif [ "$(pamixer --get-mute)" == "true" ]; then
-		pamixer -u && notify-send -e -u low -i "$(get_icon)" " Volume:" " Switched ON"
+		pamixer -u && notify-send -e -h string:x-canonical-private-synchronous:volume_notif -u low -i "$(get_icon)" " Volume:" " Switched ON"
 	fi
 }
 
