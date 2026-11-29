@@ -21,7 +21,12 @@ PanelWindow {
     signal trayClicked
 
     readonly property bool vert: Theme.state.barAt !== "top" // top 以外（包括不認得的值）都放左邊
-    anchors { left: true; right: !vert; top: true; bottom: vert }
+    anchors {
+        left: true
+        right: !vert
+        top: true
+        bottom: vert
+    }
     implicitWidth: Theme.barW  // 在左邊時的寬度
     implicitHeight: Math.ceil(78 * Theme.s) // 在上方時的高度
     color: "transparent"
@@ -35,7 +40,9 @@ PanelWindow {
     WlrLayershell.layer: overlay ? WlrLayer.Overlay : WlrLayer.Top
     exclusionMode: overlay ? ExclusionMode.Ignore : ExclusionMode.Auto
     mask: overlay ? noInput : null
-    Region { id: noInput }
+    Region {
+        id: noInput
+    }
 
     // 這個螢幕目前的工作區（雙螢幕時每條 bar 各自標自己的）
     readonly property var mon: Hyprland.monitorFor(root.screen)
@@ -47,9 +54,14 @@ PanelWindow {
     readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
 
     // Hyprland 0.56 起是 Lua 設定：dispatch 接受 Lua 運算式
-    function go(ws) { Hyprland.dispatch(`hl.dsp.focus({ workspace = "${ws}" })`); }
+    function go(ws) {
+        Hyprland.dispatch(`hl.dsp.focus({ workspace = "${ws}" })`);
+    }
 
-    SystemClock { id: clock; precision: SystemClock.Minutes }
+    SystemClock {
+        id: clock
+        precision: SystemClock.Minutes
+    }
 
     DesignScale {
         Rectangle {
@@ -60,9 +72,14 @@ PanelWindow {
             height: root.vert ? parent.height - 28 : 64
             radius: Theme.corner(32)
             color: Theme.s1
-            border { width: 1; color: Theme.s2 }
+            border {
+                width: 1
+                color: Theme.s2
+            }
 
-            WheelSteps { onNotch: d => root.go(d > 0 ? "-1" : "+1") }
+            WheelSteps {
+                onNotch: d => root.go(d > 0 ? "-1" : "+1")
+            }
 
             // 名字：和 waybar 的 custom/logo 一樣是「 Mabylife」，直排；點了開作品集
             Item {
@@ -76,9 +93,17 @@ PanelWindow {
                     anchors.centerIn: parent
                     rotation: root.vert ? 90 : 0
                     text: "\u{F08C7} Mabylife"
-                    font { family: Theme.ui; pixelSize: 14; weight: Font.Bold }
+                    font {
+                        family: Theme.ui
+                        pixelSize: 14
+                        weight: Font.Bold
+                    }
                     color: markHov.hovered ? Theme.accent : Theme.fg
-                    Behavior on color { ColorAnimation { duration: Theme.t } }
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Theme.t
+                        }
+                    }
                 }
                 // 錄影或麥克風使用中
                 Rectangle {
@@ -86,11 +111,18 @@ PanelWindow {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: parent.bottom
                     anchors.topMargin: 6
-                    width: 6; height: 6; radius: 3
+                    width: 6
+                    height: 6
+                    radius: 3
                     color: Theme.red
                 }
-                HoverHandler { id: markHov; cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: Quickshell.execDetached(["xdg-open", "https://mabylife.github.io/readme/"]) }
+                HoverHandler {
+                    id: markHov
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    onTapped: Quickshell.execDetached(["xdg-open", "https://mabylife.github.io/readme/"])
+                }
             }
 
             // 工作區：目前的拉長成實心膠囊、有視窗的是實心圓點、空的是淡色圓圈
@@ -116,16 +148,33 @@ PanelWindow {
                         height: root.vert ? len : 10
                         radius: 5
                         color: on ? Theme.fg : occ ? Theme.grey : Theme.clear(Theme.grey)
-                        border { width: on || occ ? 0 : 1.5; color: Theme.mute }
+                        border {
+                            width: on || occ ? 0 : 1.5
+                            color: Theme.mute
+                        }
                         opacity: (on || occ ? 1 : 0.5) * (mine ? 1 : 0.2)
                         Behavior on opacity {
                             NumberAnimation {
                                 duration: Theme.t
                             }
                         }
-                        Behavior on len { NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
-                        Behavior on color { ColorAnimation { duration: Theme.t } }
-                        MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: root.go(parent.n) }
+                        Behavior on len {
+                            NumberAnimation {
+                                duration: Theme.t
+                                easing.type: Easing.BezierSpline
+                                easing.bezierCurve: Theme.glide
+                            }
+                        }
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: Theme.t
+                            }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            anchors.margins: -6
+                            onClicked: root.go(parent.n)
+                        }
                     }
                 }
             }
@@ -162,25 +211,43 @@ PanelWindow {
                     radius: Math.min(width, height) / 2
                     color: Theme.s2
                     opacity: clkHov.hovered || (root.menu === "cal" && root.menuOpen) ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: 150
+                        }
+                    }
                 }
                 HoverHandler {
                     id: clkHov
                     cursorShape: Qt.PointingHandCursor
                     // 只有點開之後，滑過時鐘才算「還在用」；單純滑過不會打開
-                    onHoveredChanged: if (!hovered) root.hoverMenu("cal", clkHit, false);
-                                      else if (root.menu === "cal" && root.menuOpen) root.menuHot = true
+                    onHoveredChanged: if (!hovered)
+                        root.hoverMenu("cal", clkHit, false)
+                    else if (root.menu === "cal" && root.menuOpen)
+                        root.menuHot = true
                 }
-                TapHandler { onTapped: root.toggleCal() }
+                TapHandler {
+                    onTapped: root.toggleCal()
+                }
             }
 
             // 時鐘：12 小時制，和 waybar 一樣。直排時時、分上下疊，下面是 AM/PM 與日期
             BarStack {
                 id: clk
                 anchors.centerIn: parent
-                Digits { text: Qt.formatTime(clock.date, "hh AP").slice(0, 2); font.pixelSize: 24 } // 12 小時制：格式裡要有 AP，hh 才會是 01–12
-                Digits { visible: !root.vert; text: ":"; font.pixelSize: 24 }
-                Digits { text: Qt.formatTime(clock.date, "mm"); font.pixelSize: 24 }
+                Digits {
+                    text: Qt.formatTime(clock.date, "hh AP").slice(0, 2)
+                    font.pixelSize: 24
+                } // 12 小時制：格式裡要有 AP，hh 才會是 01–12
+                Digits {
+                    visible: !root.vert
+                    text: ":"
+                    font.pixelSize: 24
+                }
+                Digits {
+                    text: Qt.formatTime(clock.date, "mm")
+                    font.pixelSize: 24
+                }
                 Caption {
                     topPadding: root.vert ? 6 : 0
                     leftPadding: root.vert ? 0 : 10
@@ -254,28 +321,58 @@ PanelWindow {
                             radius: Math.min(width, height) / 2
                             color: Theme.s2
                             opacity: hov.hovered ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: 150 } }
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: 150
+                                }
+                            }
                         }
-                        Loader { id: ld; anchors.centerIn: parent; sourceComponent: part.comp }
-                        TapHandler { enabled: part.clickable; onTapped: root.trayClicked() }
+                        Loader {
+                            id: ld
+                            anchors.centerIn: parent
+                            sourceComponent: part.comp
+                        }
+                        TapHandler {
+                            enabled: part.clickable
+                            onTapped: root.trayClicked()
+                        }
                         // Wi-Fi、藍牙：Wi-Fi／藍牙選單；聲音：音訊選單；電池：電量與電源模式卡片
                         HoverHandler {
                             id: hov
                             cursorShape: part.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
                             onHoveredChanged: {
-                                if (part.modelData === "wifi" || part.modelData === "bluetooth") root.hoverMenu(part.modelData === "wifi" ? "wifi" : "bt", part, hovered);
-                                else if (part.modelData === "sound") root.hoverMenu("audio", part, hovered);
-                                else if (part.modelData === "battery") { batteryCard.hot = hovered; batteryCard.peek(part); }
+                                if (part.modelData === "wifi" || part.modelData === "bluetooth")
+                                    root.hoverMenu(part.modelData === "wifi" ? "wifi" : "bt", part, hovered);
+                                else if (part.modelData === "sound")
+                                    root.hoverMenu("audio", part, hovered);
+                                else if (part.modelData === "battery") {
+                                    batteryCard.hot = hovered;
+                                    batteryCard.peek(part);
+                                }
                             }
                         }
-                        Component.onDestruction: if (modelData === "battery") batteryCard.hot = false
+                        Component.onDestruction: if (modelData === "battery")
+                            batteryCard.hot = false
                     }
                 }
             }
         }
     }
-    readonly property var parts: ({ layout: layoutC, wifi: wifiC, bluetooth: btC, sound: soundC, notes: notesC, battery: batC })
-    Component { id: layoutC; Caption { text: Sys.layout; px: 10 } }
+    readonly property var parts: ({
+            layout: layoutC,
+            wifi: wifiC,
+            bluetooth: btC,
+            sound: soundC,
+            notes: notesC,
+            battery: batC
+        })
+    Component {
+        id: layoutC
+        Caption {
+            text: Sys.layout
+            px: 10
+        }
+    }
     // Wi-Fi 圖示：兩段弧＋一點，端點圓頭（和電池一致）；關閉時加一條斜線
     Component {
         id: wifiC
@@ -286,18 +383,49 @@ PanelWindow {
             preferredRendererType: Shape.CurveRenderer
             readonly property color ink: root.wifi?.connected ? Theme.fg : Theme.grey
             ShapePath {
-                strokeColor: wf.ink; strokeWidth: 2.2; capStyle: ShapePath.RoundCap; fillColor: "transparent"
-                PathAngleArc { centerX: 10; centerY: 15; radiusX: 5.5; radiusY: 5.5; startAngle: 220; sweepAngle: 100 }
-                PathAngleArc { centerX: 10; centerY: 15; radiusX: 10.5; radiusY: 10.5; startAngle: 220; sweepAngle: 100 }
+                strokeColor: wf.ink
+                strokeWidth: 2.2
+                capStyle: ShapePath.RoundCap
+                fillColor: "transparent"
+                PathAngleArc {
+                    centerX: 10
+                    centerY: 15
+                    radiusX: 5.5
+                    radiusY: 5.5
+                    startAngle: 220
+                    sweepAngle: 100
+                }
+                PathAngleArc {
+                    centerX: 10
+                    centerY: 15
+                    radiusX: 10.5
+                    radiusY: 10.5
+                    startAngle: 220
+                    sweepAngle: 100
+                }
             }
             ShapePath {
-                strokeColor: Networking.wifiEnabled ? "transparent" : wf.ink; strokeWidth: 2.2; capStyle: ShapePath.RoundCap
-                startX: 3; startY: 2
-                PathLine { x: 17; y: 17 }
+                strokeColor: Networking.wifiEnabled ? "transparent" : wf.ink
+                strokeWidth: 2.2
+                capStyle: ShapePath.RoundCap
+                startX: 3
+                startY: 2
+                PathLine {
+                    x: 17
+                    y: 17
+                }
             }
             ShapePath {
-                strokeWidth: -1; fillColor: wf.ink
-                PathAngleArc { centerX: 10; centerY: 15; radiusX: 1.9; radiusY: 1.9; startAngle: 0; sweepAngle: 360 }
+                strokeWidth: -1
+                fillColor: wf.ink
+                PathAngleArc {
+                    centerX: 10
+                    centerY: 15
+                    radiusX: 1.9
+                    radiusY: 1.9
+                    startAngle: 0
+                    sweepAngle: 360
+                }
             }
         }
     }
@@ -312,7 +440,9 @@ PanelWindow {
         id: soundC
         Icon {
             text: Sys.muted ? "\u{F075F}" : "\u{F057E}"
-            WheelSteps { onNotch: d => Sys.setVol(Sys.vol + d * 0.05) }
+            WheelSteps {
+                onNotch: d => Sys.setVol(Sys.vol + d * 0.05)
+            }
         }
     }
     Component {
@@ -334,14 +464,27 @@ PanelWindow {
             // 週期 2.2 秒的餘弦，等同兩段各 1.1 秒的 InOutSine
             property real phase: 0
             readonly property real pulse: charging ? 0.675 + 0.325 * Math.cos(phase * Math.PI / 1.1) : 1
-            Timer { running: batc.charging; interval: 50; repeat: true; onTriggered: batc.phase = (batc.phase + 0.05) % 2.2; onRunningChanged: batc.phase = 0 }
-            Icon { visible: batc.ac; text: "\u{F140B}"; font.pixelSize: 14 }
+            Timer {
+                running: batc.charging
+                interval: 50
+                repeat: true
+                onTriggered: batc.phase = (batc.phase + 0.05) % 2.2
+                onRunningChanged: batc.phase = 0
+            }
+            Icon {
+                visible: batc.ac
+                text: "\u{F140B}"
+                font.pixelSize: 14
+            }
             Rectangle {
                 width: root.vert ? 14 : 26
                 height: root.vert ? 26 : 14
                 radius: 7
                 color: "transparent"
-                border { width: 1.5; color: Theme.grey }
+                border {
+                    width: 1.5
+                    color: Theme.grey
+                }
                 Rectangle {
                     x: 3
                     y: parent.height - 3 - height
@@ -353,8 +496,18 @@ PanelWindow {
                 }
             }
             // 寬度以「100」為準：數字從 99 變 100 時旁邊的東西才不會被推動
-            Caption { width: full.implicitWidth; horizontalAlignment: Text.AlignHCenter; text: Math.round(root.bat.percentage * 100); px: 10 }
-            Caption { id: full; visible: false; text: "100"; px: 10 }
+            Caption {
+                width: full.implicitWidth
+                horizontalAlignment: Text.AlignHCenter
+                text: Math.round(root.bat.percentage * 100)
+                px: 10
+            }
+            Caption {
+                id: full
+                visible: false
+                text: "100"
+                px: 10
+            }
         }
     }
     // ---- 懸浮選單的開關（tray、Wi-Fi、藍牙、聲音共用一套）----
@@ -375,32 +528,61 @@ PanelWindow {
     readonly property var menuWin: menu === "tray" ? trayMenu : menu === "audio" ? audioMenu : menu === "cal" ? calMenu : statusMenu
     readonly property bool menuKeep: menuHot || menuPinned || (menu !== "" && menuWin.hovered) || (menuWin === statusMenu && statusMenu.typing)
     function hoverMenu(kind, icon, on) {
-        if (!on) { if (menuIcon === icon) menuHot = false; return; }
-        if (menuIcon !== icon) menuPinned = false;
+        if (!on) {
+            if (menuIcon === icon)
+                menuHot = false;
+            return;
+        }
+        if (menuIcon !== icon)
+            menuPinned = false;
         menu = kind;
         menuIcon = icon;
         menuHot = true;
-        if (kind === "tray") trayIcon = icon;
-        else if (kind === "audio") audioIcon = icon;
-        else { statusIcon = icon; statusKind = kind; }
+        if (kind === "tray")
+            trayIcon = icon;
+        else if (kind === "audio")
+            audioIcon = icon;
+        else {
+            statusIcon = icon;
+            statusKind = kind;
+        }
     }
     function pinTray(icon) {
-        if (menu === "tray" && menuIcon === icon && menuOpen && menuPinned) { menuPinned = false; menuOpen = false; return; }
+        if (menu === "tray" && menuIcon === icon && menuOpen && menuPinned) {
+            menuPinned = false;
+            menuOpen = false;
+            return;
+        }
         hoverMenu("tray", icon, true);
         menuPinned = true;
         menuOpen = true;
     }
     function toggleCal() {
-        if (menu === "cal" && menuOpen) { menuOpen = false; return; }
+        if (menu === "cal" && menuOpen) {
+            menuOpen = false;
+            return;
+        }
         hoverMenu("cal", clkHit, true);
         calIcon = clkHit; // 打開時才算位置（直接綁 clkHit 的話，算的是排版完成前的座標）
         menuOpen = true;
     }
     onMenuKeepChanged: menuKeep ? menuOpenT.restart() : menuCloseT.restart()
-    Timer { id: menuOpenT; interval: 180; onTriggered: if (root.menuKeep) root.menuOpen = true }
-    Timer { id: menuCloseT; interval: 300; onTriggered: if (!root.menuKeep) root.menuOpen = false }
+    Timer {
+        id: menuOpenT
+        interval: 180
+        onTriggered: if (root.menuKeep)
+            root.menuOpen = true
+    }
+    Timer {
+        id: menuCloseT
+        interval: 300
+        onTriggered: if (!root.menuKeep)
+            root.menuOpen = false
+    }
     // 圖示中心（bar 視窗從螢幕頂端開始，所以視窗座標就是螢幕座標）；選單置中對齊它
-    function iconY(it) { return it ? it.mapToItem(null, 0, it.height / 2).y : 0; }
+    function iconY(it) {
+        return it ? it.mapToItem(null, 0, it.height / 2).y : 0;
+    }
 
     TrayMenu {
         id: trayMenu
@@ -408,7 +590,10 @@ PanelWindow {
         open: root.menuOpen && root.menu === "tray"
         item: root.trayIcon?.item ?? null
         anchorY: root.iconY(root.trayIcon)
-        onDone: { root.menuPinned = false; root.menuOpen = false; }
+        onDone: {
+            root.menuPinned = false;
+            root.menuOpen = false;
+        }
     }
     StatusMenu {
         id: statusMenu
