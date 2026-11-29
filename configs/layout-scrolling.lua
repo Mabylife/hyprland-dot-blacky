@@ -54,7 +54,7 @@ hl.bind(mainMod .. " + right", per_layout(hl.dsp.layout("focus r"), hl.dsp.focus
 hl.bind(mainMod .. " + CTRL + left", per_layout(hl.dsp.layout("swapcol l"), hl.dsp.window.move({ direction = "left" })))
 hl.bind(mainMod .. " + CTRL + right", per_layout(hl.dsp.layout("swapcol r"), hl.dsp.window.move({ direction = "right" })))
 
--- 欄寬：Shift+←/→ 微調 5%；- / = 在預設寬度間循環（niri 的 Mod+R 被 waybar 重啟佔走，改用 -/=）
+-- 欄寬：Shift+←/→ 微調 5%；- / = 在預設寬度間循環（niri 的 Mod+R 被重啟 blacky 佔走，改用 -/=）
 hl.bind(mainMod .. " + SHIFT + left", per_layout(hl.dsp.layout("colresize -0.05"), hl.dsp.window.resize({ x = -50, y = 0, relative = true })), { repeating = true })
 hl.bind(mainMod .. " + SHIFT + right", per_layout(hl.dsp.layout("colresize +0.05"), hl.dsp.window.resize({ x = 50, y = 0, relative = true })), { repeating = true })
 hl.bind(mainMod .. " + minus", hl.dsp.layout("colresize -conf"))

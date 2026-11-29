@@ -29,5 +29,5 @@ require("configs.extras")
 require("configs.layout-scrolling")
 require("configs.overview")
 
--- 2026-11-27 blacky 取代 waybar / swaync（bar、通知、控制中心）；拿掉這行並把 subscriptions.lua 的 waybar、swaync 取消註解就回到原本
+-- 2026-11-27 blacky 取代 waybar / swaync（bar、通知、控制中心）；舊的 waybar / swaync 版本存在 github.com/Mabylife/hyprland-dot-b-w
 require("configs.blacky")

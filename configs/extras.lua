@@ -1,6 +1,5 @@
 -- 2026-11-27 從試用的 rice（glyph / Caelestia / DMS）挑回來的功能
 -- 全部集中在這個檔案：拿掉 hyprland.lua 裡的 require("configs.extras") 就完全停用
--- 滾回：bash ~/glyph-rollback/original-extras-2026-11-27/rollback.sh
 local mainMod = "SUPER"
 local scripts = os.getenv("HOME") .. "/.config/hypr/scripts"
 

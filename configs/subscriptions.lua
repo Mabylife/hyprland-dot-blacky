@@ -40,9 +40,6 @@ hl.on("hyprland.start", function()
 		-- nm-applet / blueman-applet 保留：它們是 Wi-Fi 密碼與藍牙配對的代理，圖示會出現在 blacky 的 tray
 		"nm-applet",
 		"blueman-applet",
-		-- 2026-11-27 waybar 和 swaync 改由 blacky 取代（configs/blacky.lua 啟動）
-		-- "waybar",
-		-- "systemctl --user start swaync.service",
 		"fcitx5",
 		"hyprlock",
 		"clip-bridge", -- replaces wl-paste --watch cliphist store; forwards to cliphist

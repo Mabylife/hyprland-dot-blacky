@@ -12,14 +12,11 @@ hl.bind(mainMod .. " + SHIFT + E", hl.dsp.exec_cmd(terminal .. " yazi"))
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(menu))
 -- Figma（Chromium app 視窗，取代 figma-linux；見 ~/figma-perf-report.md）
 hl.bind(mainMod .. " + F", hl.dsp.exec_cmd("~/.local/bin/figma"))
-hl.bind(mainMod .. " + R", hl.dsp.exec_cmd("~/.config/hypr/scripts/wbrestart.sh"))
-hl.bind(mainMod .. " + H", hl.dsp.exec_cmd("pkill -SIGUSR1 waybar"))
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("~/.config/hypr/scripts/screenshot.sh"))
 hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("walker -m clipboard"))
 hl.bind(mainMod .. " + C", hl.dsp.exec_cmd("hyprpicker -a"))
-hl.bind(mainMod .. " + S", hl.dsp.exec_cmd("sleep 0.1 && swaync-client -t -sw"))
 hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd(fileManager .. " ~/Pictures/wallpapers"))
-hl.bind(mainMod .. " + W", hl.dsp.exec_cmd(" qs -n -p ~/Projects/custom_quickshells/wallpaper_picker"))
+-- Super+S / H / R / W 由 blacky 負責，見 blacky.lua
 
 -- Windows Control
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())

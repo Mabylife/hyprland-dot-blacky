@@ -48,15 +48,6 @@ hl.window_rule({
 	size = "800 450",
 })
 
-for _, ns in ipairs({ "swaync-control-center", "swaync-notification-window", "waybar" }) do
-	hl.layer_rule({
-		name = ns .. "-blur",
-		match = { namespace = ns },
-		blur = true,
-		ignore_alpha = 0.5,
-	})
-end
-
 hl.layer_rule({
 	name = "wlogout-blur",
 	match = { namespace = "logout_dialog" },
