@@ -37,11 +37,18 @@ hl.bind("CTRL + SHIFT + Escape", function()
 	if empty then hl.exec_cmd("kitty --class btop -T btop btop") end
 end)
 
--- 5. 夜燈（hyprsunset，排程在 ~/.config/hypr/hyprsunset.conf：20:00 變暖、07:00 恢復）
---    走 systemd user service 而不是直接 exec：hyprsunset 會在休眠／喚醒後消失，
---    ~/.config/systemd/user/hyprsunset.service.d/restart.conf 讓它自動重啟（2026-11-30）
+-- 5. 夜燈（screen shader，2026-11-30 取代 hyprsunset：它碰不到被 mirror 的 HDMI-A-1，原因見 shaders/nightlight.frag）
+--    20:00 / 07:00 由 systemd 的 nightlight.timer 切換；邏輯在 scripts/nightlight.sh
 hl.on("hyprland.start", function()
-	hl.exec_cmd("systemctl --user start hyprsunset.service")
+	hl.exec_cmd(scripts .. "/nightlight.sh auto")
 end)
+--    重新載入設定會把 screen_shader 清回預設值，所以夜燈開著（有狀態檔）時在這裡補回來
+do
+	local f = io.open(os.getenv("XDG_RUNTIME_DIR") .. "/nightlight-on")
+	if f then
+		f:close()
+		hl.config({ decoration = { screen_shader = os.getenv("HOME") .. "/.config/hypr/shaders/nightlight.frag" } })
+	end
+end
 --    Super+Alt+N：暫時關掉 / 重新打開夜燈
 hl.bind(mainMod .. " + ALT + N", hl.dsp.exec_cmd(scripts .. "/nightlight.sh"))

@@ -1,0 +1,12 @@
+# 2026-11-30 夜燈切換點，要和 nightlight.sh 的 ON_AT / OFF_AT 一致。
+# 休眠中錯過的時間點會在喚醒後補跑；開機那次由 Hyprland 啟動時的 nightlight.sh auto 處理。
+[Unit]
+Description=Night light schedule (20:00 on, 07:00 off)
+
+[Timer]
+OnCalendar=*-*-* 20:00:00
+OnCalendar=*-*-* 07:00:00
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

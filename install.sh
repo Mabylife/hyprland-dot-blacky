@@ -29,7 +29,8 @@ LINKS=(
 	.config/gtk-3.0/settings.ini
 	.config/gtk-4.0/settings.ini
 	.config/systemd/user/elephant.service
-	.config/systemd/user/hyprsunset.service.d
+	.config/systemd/user/nightlight.service
+	.config/systemd/user/nightlight.timer
 	.themes/Blacky
 	.local/bin/bak
 	.local/bin/gtk-reload

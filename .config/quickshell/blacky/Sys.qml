@@ -60,7 +60,7 @@ Singleton {
     property bool air: false
     Process {
         id: poll
-        command: ["sh", "-c", "pgrep -f '^gpu-screen-recorder' >/dev/null && echo rec; pgrep -x hyprsunset >/dev/null && echo night; "
+        command: ["sh", "-c", "pgrep -f '^gpu-screen-recorder' >/dev/null && echo rec; [ -e \"$XDG_RUNTIME_DIR/nightlight-on\" ] && echo night; "
                             + "rfkill -rno SOFT | grep -qv '^blocked' || echo air"]
         stdout: StdioCollector {
             onStreamFinished: {
