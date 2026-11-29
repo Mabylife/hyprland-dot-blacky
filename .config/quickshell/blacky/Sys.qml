@@ -1,0 +1,105 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Bluetooth
+import Quickshell.Hyprland
+import Quickshell.Io
+import Quickshell.Services.Pipewire
+import Quickshell.Wayland
+import qs.services
+
+// bar、控制中心、邊緣 OSD 會用到的系統狀態：聲音、亮度、鍵盤配置、錄影、夜燈、飛航、咖啡因。
+// 從 glyph 的 Sys.qml 改來：拿掉 Nothing 耳機、VPN、rules.json；錄影和夜燈改用原本 ~/.config/hypr/scripts 的腳本
+Singleton {
+    id: root
+
+    readonly property string scripts: Quickshell.env("HOME") + "/.config/hypr/scripts"
+    function sh(c) { Quickshell.execDetached(["sh", "-c", c]); }
+
+    // ---- 聲音 ----
+    readonly property var sink: Pipewire.defaultAudioSink
+    readonly property var mic: Pipewire.defaultAudioSource
+    PwObjectTracker { objects: [root.sink, root.mic] }
+    readonly property real vol: sink?.audio?.volume ?? 0
+    readonly property bool muted: sink?.audio?.muted ?? true
+    readonly property bool micOn: !(mic?.audio?.muted ?? true)
+    function setVol(v) {
+        if (!sink?.audio) return;
+        sink.audio.muted = false;
+        sink.audio.volume = Math.max(0, Math.min(1, v));
+    }
+    function toggleMute() { if (sink?.audio) sink.audio.muted = !sink.audio.muted; }
+    function toggleMic() { if (mic?.audio) mic.audio.muted = !mic.audio.muted; }
+    // 有程式在用麥克風或正在錄影 → bar 上的名字旁會出現紅點
+    PwNodeLinkTracker { id: micUse; node: root.mic }
+    readonly property bool live: rec || micUse.linkGroups.length > 0
+
+    // ---- 亮度 ----
+    readonly property real bri: Backlight.value
+    readonly property bool hasBri: !!Backlight.dev
+    function setBri(v) { Backlight.set(v); }
+    Binding { target: Backlight; property: "steps"; value: Theme.state.briSteps }
+
+    // ---- 鍵盤配置 ----
+    property string kbd: ""
+    Process {
+        running: true
+        command: ["hyprctl", "devices", "-j"]
+        stdout: StdioCollector { onStreamFinished: { try { root.kbd = JSON.parse(this.text).keyboards.find(k => k.main)?.active_keymap ?? ""; } catch (e) {} } }
+    }
+    Connections {
+        target: Hyprland
+        function onRawEvent(e) { if (e.name === "activelayout") root.kbd = e.data.slice(e.data.lastIndexOf(",") + 1); }
+    }
+    readonly property string layout: kbd.slice(0, 2).toLowerCase()
+
+    // ---- 錄影、夜燈、飛航：快捷鍵也能切，所以每 3 秒看一次實際狀態 ----
+    property bool rec: false
+    property bool night: false
+    property bool air: false
+    Process {
+        id: poll
+        command: ["sh", "-c", "pgrep -f '^gpu-screen-recorder' >/dev/null && echo rec; pgrep -x hyprsunset >/dev/null && echo night; "
+                            + "rfkill -rno SOFT | grep -qv '^blocked' || echo air"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.rec = text.includes("rec");
+                root.night = text.includes("night");
+                root.air = text.includes("air");
+            }
+        }
+    }
+    Timer { running: true; repeat: true; interval: 3000; triggeredOnStart: true; onTriggered: poll.running = true }
+
+    // 和快捷鍵 Ctrl+Alt+R 同一支腳本；再按一次就停止
+    function toggleRec() { sh(`${scripts}/record.sh screen`); rec = !rec; }
+    // 和 Super+Alt+N 同一支腳本
+    function toggleNight() { sh(`${scripts}/nightlight.sh`); night = !night; }
+    function toggleAir() { Quickshell.execDetached(["rfkill", air ? "unblock" : "block", "all"]); air = !air; }
+
+    // ---- 藍牙重新打開時，把關之前連著的裝置接回來（BlueZ 自己不會） ----
+    readonly property var btOn: Bluetooth.devices.values.filter(d => d.connected).map(d => d.address)
+    property var btResume: []
+    onBtOnChanged: btKeep.restart()
+    Timer { id: btKeep; interval: 500; running: true; onTriggered: if (Bluetooth.defaultAdapter?.enabled && !btResumeT.running) root.btResume = root.btOn }
+    Connections {
+        target: Bluetooth.defaultAdapter
+        function onEnabledChanged() { if (Bluetooth.defaultAdapter.enabled) btResumeT.restart(); else { btKeep.stop(); btResumeT.stop(); } }
+    }
+    Timer { id: btResumeT; interval: 1500; onTriggered: { for (const d of Bluetooth.devices.values) if (root.btResume.includes(d.address) && !d.connected) d.connect(); } }
+
+    // ---- 咖啡因：不進入閒置（hypridle 不會變暗、上鎖）。抑制器需要一個看不見的視窗 ----
+    property bool caffeine: false
+    IdleInhibitor {
+        enabled: root.caffeine
+        window: PanelWindow {
+            implicitWidth: 0
+            implicitHeight: 0
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.namespace: "blacky-caffeine"
+            mask: Region {}
+        }
+    }
+}
