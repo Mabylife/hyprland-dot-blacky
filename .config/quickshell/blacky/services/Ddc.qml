@@ -25,6 +25,11 @@ Singleton {
     // MCCS 的輸入來源代碼：0x0f/0x10 = DP-1/2，0x11/0x12 = HDMI-1/2；其他接頭不檢查
     readonly property var inputs: conn.startsWith("HDMI") ? [0x11, 0x12] : conn.startsWith("DP") ? [0x0f, 0x10] : []
     readonly property bool active: present && on && (!inputs.length || inputs.includes(input))
+    // 給 Displays 決定要不要開外接：DDC 有回應、輸入來源對就算，不看電源狀態——外接被停用（沒訊號）時
+    // 螢幕可能進待機，看電源的話 KVM 切回來後永遠開不回來。連續兩次讀不到才算切走，偶爾一次 I²C 失敗不算
+    property bool reachable: false
+    property bool ready: false        // 讀過一次了（之前不知道外接在不在，Displays 不動螢幕）
+    property int misses: 0
     property bool watch: false        // 控制中心開著：輪詢快一點，KVM 切換後亮度條馬上出現／消失
     readonly property int segs: 4     // 分段數：0、25、50、75、100%，以螢幕回報的最大值換算成原始數值
     readonly property var marks: present ? Array.from({ length: segs + 1 }, (_, i) => Math.round(max * i / segs) / max) : []
@@ -64,7 +69,7 @@ Singleton {
                 root.bus = m ? m[1] : "";
                 root.conn = m ? m[2] : "";
                 if (root.bus) root.read();
-                else { root.max = 0; root.on = false; }
+                else { root.max = 0; root.on = false; root.reachable = false; root.ready = true; }
             }
         }
     }
@@ -88,11 +93,18 @@ Singleton {
                 }
                 root.input = v["60"] ? parseInt(v["60"][3].replace(/^x/, ""), 16) : -1;
                 root.on = !!v["D6"] && parseInt(v["D6"][3].replace(/^x/, ""), 16) === 1;
+                if (v["60"] && (!root.inputs.length || root.inputs.includes(root.input))) {
+                    root.misses = 0;
+                    root.reachable = true;
+                } else if (++root.misses >= 2) root.reachable = false;
+                root.ready = true;
             }
         }
     }
-    // 輪詢：控制中心開著 3 秒，關著 15 秒（ddcutil 一次 60ms，不貴）
-    Timer { running: !!root.bus; repeat: true; interval: root.watch ? 3000 : 15000; onTriggered: root.read() }
+    // 輪詢：控制中心開著 2 秒，關著 4 秒——KVM 切換後要靠這個開關螢幕，不能太慢（ddcutil 一次 60ms，不貴）。
+    // 沒偵測到 DDC 螢幕時每 10 秒重新偵測（開機時 i2c 可能還沒好）
+    Timer { running: !!root.bus; repeat: true; interval: root.watch ? 2000 : 4000; onTriggered: root.read() }
+    Timer { running: !root.bus; repeat: true; interval: 10000; onTriggered: root.detect() }
     onWatchChanged: if (watch) read()
     Component.onCompleted: detect()
     // 熱插拔（KVM 切換、螢幕開關）：等螢幕的 DDC 準備好再偵測

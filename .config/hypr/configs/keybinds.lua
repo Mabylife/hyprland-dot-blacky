@@ -24,13 +24,14 @@ hl.bind(mainMod .. " + SHIFT + Q", hl.dsp.window.kill())
 hl.bind(mainMod .. " + Space", hl.dsp.window.float({ action = "toggle" }))
 -- 2026-11-27 移除 dwindle 專用的 pseudo（Super+P）與 togglesplit（Super+J）：改用 scrolling 佈局，見 layout-scrolling.lua
 hl.bind(mainMod .. " + SHIFT + F", hl.dsp.window.fullscreen())
-hl.bind(mainMod .. " + Tab", hl.dsp.focus({ workspace = "previous" }))
+-- 雙螢幕：上一個／滾輪都只在目前螢幕的工作區之間切（原本 previous、e±1 會跳到另一個螢幕）
+hl.bind(mainMod .. " + Tab", hl.dsp.focus({ workspace = "previous_per_monitor" }))
 
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
-hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
-hl.bind(mainMod .. " + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
+hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "m+1" }))
+hl.bind(mainMod .. " + mouse_up", hl.dsp.focus({ workspace = "m-1" }))
 
 -- 只綁上下：左右的聚焦 / 移動 / 調整寬度由 layout-scrolling.lua 接手（scrolling 下改成以「欄」為單位）
 for i = 3, 4 do
@@ -53,6 +54,8 @@ for i = 3, 4 do
 	)
 end
 
+-- 2026-11-30 雙螢幕：工作區綁在螢幕上（外接 1–4、筆電 5–10，見 monitors.lua）。切到另一邊的工作區＝焦點跳到
+-- 那個螢幕，螢幕不會把別人的工作區拉過來顯示
 for i = 1, 10 do
 	local key = i % 10 -- 10 對應到鍵盤的 0
 	hl.bind(mainMod .. " + " .. key, hl.dsp.focus({ workspace = i }))

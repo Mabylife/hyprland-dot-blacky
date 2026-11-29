@@ -46,6 +46,8 @@ Singleton {
     readonly property var extMarks: Ddc.marks
     function setExtBri(v) { Ddc.set(v); }
     Binding { target: Backlight; property: "steps"; value: Theme.state.briSteps }
+    // 雙螢幕的開關由 Displays 依合蓋＋DDC 決定；在這裡引用，讓它跟著 Sys 一起建立（bar 藏起來時也照常運作）
+    readonly property bool dual: Displays.dual
 
     // 記住亮度（Theme.state.briLaptop／briMonitor）。
     // 筆電：開蓋時才記，而且原始值要大於 10——合蓋的 0 和 hypridle 調暗的 `brightnessctl -s set 10` 都不是使用者要的亮度。
@@ -91,7 +93,7 @@ Singleton {
     property bool air: false
     Process {
         id: poll
-        command: ["sh", "-c", "pgrep -f '^gpu-screen-recorder' >/dev/null && echo rec; [ -e \"$XDG_RUNTIME_DIR/nightlight-on\" ] && echo night; "
+        command: ["sh", "-c", "pgrep -f '^gpu-screen-recorder' >/dev/null && echo rec; [ -e \"${XDG_STATE_HOME:-$HOME/.local/state}/nightlight-on\" ] && echo night; "
                             + "rfkill -rno SOFT | grep -qv '^blocked' || echo air"]
         stdout: StdioCollector {
             onStreamFinished: {

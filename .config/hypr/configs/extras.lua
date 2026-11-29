@@ -38,17 +38,15 @@ hl.bind("CTRL + SHIFT + Escape", function()
 end)
 
 -- 5. 夜燈（screen shader，2026-11-30 取代 hyprsunset：它碰不到被 mirror 的 HDMI-A-1，原因見 shaders/nightlight.frag）
---    20:00 / 07:00 由 systemd 的 nightlight.timer 切換；邏輯在 scripts/nightlight.sh
-hl.on("hyprland.start", function()
-	hl.exec_cmd(scripts .. "/nightlight.sh auto")
-end)
---    重新載入設定會把 screen_shader 清回預設值，所以夜燈開著（有狀態檔）時在這裡補回來
+--    沒有排程，手動開關；邏輯在 scripts/nightlight.sh。載入設定（啟動、重新載入）會把 screen_shader 清回預設值，
+--    所以夜燈開著（有狀態檔）時在這裡補回來
 do
-	local f = io.open(os.getenv("XDG_RUNTIME_DIR") .. "/nightlight-on")
+	local state = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/nightlight-on"
+	local f = io.open(state)
 	if f then
 		f:close()
 		hl.config({ decoration = { screen_shader = os.getenv("HOME") .. "/.config/hypr/shaders/nightlight.frag" } })
 	end
 end
---    Super+Alt+N：暫時關掉 / 重新打開夜燈
+--    Super+Alt+N：開關夜燈
 hl.bind(mainMod .. " + ALT + N", hl.dsp.exec_cmd(scripts .. "/nightlight.sh"))

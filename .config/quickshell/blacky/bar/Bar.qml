@@ -37,9 +37,11 @@ PanelWindow {
     mask: overlay ? noInput : null
     Region { id: noInput }
 
-    readonly property int active: Hyprland.focusedWorkspace?.id ?? 0
-    // 至少 5 個工作區（同 waybar 的 persistent-workspaces），有視窗或切到更後面的就多顯示
-    readonly property int count: Math.min(10, Math.max(5, active, ...Hyprland.workspaces.values.filter(w => w.toplevels.values.length).map(w => w.id)))
+    // 這個螢幕目前的工作區（雙螢幕時每條 bar 各自標自己的）
+    readonly property var mon: Hyprland.monitorFor(root.screen)
+    readonly property int active: mon?.activeWorkspace?.id ?? Hyprland.focusedWorkspace?.id ?? 0
+    // 固定顯示 1–10（2026-11-30 雙螢幕：外接 1–4、筆電 5–10，兩邊都看得到全部，另一邊的變暗）
+    readonly property int count: 10
     readonly property var top: ToplevelManager.activeToplevel
     readonly property var bat: UPower.displayDevice
     readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
@@ -106,6 +108,8 @@ PanelWindow {
                         readonly property int n: index + 1
                         readonly property bool occ: (Hyprland.workspaces.values.find(w => w.id === n)?.toplevels.values.length ?? 0) > 0
                         readonly property bool on: root.active === n
+                        // 雙螢幕時另一個螢幕的工作區：變暗。點了一樣切過去（焦點跳到那個螢幕）
+                        readonly property bool mine: !Displays.dual || Displays.owner(n) === root.mon?.name
                         // 和 waybar 一樣：目前的是實心長膠囊，有視窗的是圓點，空的是淡淡的圓圈
                         property real len: on ? 30 : 10
                         width: root.vert ? 10 : len
@@ -113,7 +117,12 @@ PanelWindow {
                         radius: 5
                         color: on ? Theme.fg : occ ? Theme.grey : Theme.clear(Theme.grey)
                         border { width: on || occ ? 0 : 1.5; color: Theme.mute }
-                        opacity: on || occ ? 1 : 0.5
+                        opacity: (on || occ ? 1 : 0.5) * (mine ? 1 : 0.2)
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: Theme.t
+                            }
+                        }
                         Behavior on len { NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
                         Behavior on color { ColorAnimation { duration: Theme.t } }
                         MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: root.go(parent.n) }
