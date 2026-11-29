@@ -21,11 +21,11 @@ PanelWindow {
 
     // 鎖定走 loginctl：hypridle 的 lock_cmd 會檢查 hyprlock 是不是已經在跑；登出和 Ctrl+Alt+Del 用同一個 dispatcher
     readonly property var actions: [
-        { key: "l", icon: "\u{F033E}", name: "lock", cmd: ["loginctl", "lock-session"], danger: false },
-        { key: "s", icon: "\u{F04B2}", name: "sleep", cmd: ["systemctl", "suspend"], danger: false },
+        // { key: "l", icon: "\u{F033E}", name: "lock", cmd: ["loginctl", "lock-session"], danger: false },
+        { key: "", icon: "\u{F04B2}", name: "sleep", cmd: ["systemctl", "suspend"], danger: false },
         { key: "e", icon: "\u{F0343}", name: "log out", cmd: ["hyprctl", "eval", "hl.dispatch(hl.dsp.exit())"], danger: true },
         { key: "r", icon: "\u{F0709}", name: "reboot", cmd: ["systemctl", "reboot"], danger: true },
-        { key: "p", icon: "\u{F0425}", name: "power off", cmd: ["systemctl", "poweroff"], danger: true },
+        { key: "s", icon: "\u{F0425}", name: "power off", cmd: ["systemctl", "poweroff"], danger: true },
     ]
     property int sel: 0
     property int holding: -1          // 正在長按的列；-1 = 沒有
@@ -61,6 +61,11 @@ PanelWindow {
     }
     function release(i) { if (holding === i) cancel(); }
     function cancel() { fill.stop(); holding = -1; progress = 0; }
+    // 按鍵對到哪一列。方向鍵、Esc 這類鍵的 text 是空字串，key 留空的列也不能被它們觸發
+    function keyIndex(text) {
+        if (!text) return -1;
+        return actions.findIndex(a => a.key !== "" && a.key === text.toLowerCase());
+    }
     NumberAnimation {
         id: fill
         target: root; property: "progress"; from: 0; to: 1; duration: root.hold
@@ -78,11 +83,9 @@ PanelWindow {
     Behavior on t { NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
     visible: t > 0
 
-    anchors { left: true; top: true; bottom: true }
-    margins.left: 14
-    exclusionMode: ExclusionMode.Normal // 從 bar 保留的區域之後開始排
-    mask: Region { item: card }
-    implicitWidth: card.width + 20
+    // 和控制中心（Super+S）一樣：整個螢幕蓋一層 35% 的黑，點卡片以外的地方就關閉
+    anchors { left: true; right: true; top: true; bottom: true }
+    exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
@@ -94,7 +97,15 @@ PanelWindow {
     readonly property real iconR: Theme.inner(rowR, 6)
 
     Rectangle {
+        anchors.fill: parent
+        color: "#000000"
+        opacity: 0.35 * root.t
+        MouseArea { anchors.fill: parent; onClicked: root.close() }
+    }
+
+    Rectangle {
         id: card
+        x: Theme.barW + 14 // 視窗蓋住整個螢幕（含 bar），卡片自己讓開 bar 再隔 14
         width: 248
         height: body.height + 2 * root.pad
         // 底部和 bar 膠囊對齊（膠囊離螢幕邊 14）
@@ -114,7 +125,7 @@ PanelWindow {
             else if (k === Qt.Key_Up || k === Qt.Key_K || k === Qt.Key_Backtab) { root.cancel(); root.sel = (root.sel + root.actions.length - 1) % root.actions.length; }
             else if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) root.press(root.sel);
             else {
-                const i = root.actions.findIndex(a => a.key === e.text.toLowerCase());
+                const i = root.keyIndex(e.text);
                 if (i < 0) return;
                 root.press(i);
             }
@@ -125,7 +136,7 @@ PanelWindow {
             const k = e.key;
             if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) root.release(root.sel);
             else {
-                const i = root.actions.findIndex(a => a.key === e.text.toLowerCase());
+                const i = root.keyIndex(e.text);
                 if (i >= 0) root.release(i);
             }
         }
@@ -193,7 +204,7 @@ PanelWindow {
                     // 右邊：快捷鍵；危險動作選到時改成提示要長按
                     Caption {
                         anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
-                        text: row.modelData.danger && row.picked ? "hold" : row.modelData.key
+                        text: row.modelData.key
                         color: Theme.mute
                     }
 

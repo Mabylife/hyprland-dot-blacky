@@ -21,21 +21,23 @@ PanelWindow {
     Behavior on t { NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
     visible: t > 0
 
-    anchors { left: true; top: true; bottom: true }
-    // 上下和 bar 膠囊對齊（膠囊離螢幕邊 14），左邊離膠囊 14
-    margins { left: 14; top: 14; bottom: 14 }
-    exclusionMode: ExclusionMode.Normal // 從 bar 保留的區域之後開始排
-    mask: Region { item: panel }
-    implicitWidth: panel.width + 20
+    // 視窗蓋住整個螢幕：點抽屜以外的地方就關閉（不變暗，只接住那一下點擊）
+    anchors { left: true; right: true; top: true; bottom: true }
+    exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     WlrLayershell.namespace: "blacky-wallpaper"
 
+    MouseArea { anchors.fill: parent; onClicked: root.open = false }
+
+    // 上下和 bar 膠囊對齊（膠囊離螢幕邊 14），左邊讓開 bar 再隔 14
     ClippingRectangle {
         id: panel
+        x: Theme.barW + 14
+        y: 14
         width: 420 // 縮圖寬 372（16:9）＋ 兩側內距 24
-        height: parent.height
+        height: parent.height - 28
         radius: Theme.panelR
         color: Theme.s1
         opacity: root.t

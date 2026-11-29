@@ -22,7 +22,7 @@ PanelWindow {
 
     readonly property bool vert: Theme.state.barAt !== "top" // top 以外（包括不認得的值）都放左邊
     anchors { left: true; right: !vert; top: true; bottom: vert }
-    implicitWidth: Math.ceil(78 * Theme.s)  // 在左邊時的寬度
+    implicitWidth: Theme.barW  // 在左邊時的寬度
     implicitHeight: Math.ceil(78 * Theme.s) // 在上方時的高度
     color: "transparent"
     WlrLayershell.namespace: overlay ? "blacky-bar-overlay" : "blacky-bar"

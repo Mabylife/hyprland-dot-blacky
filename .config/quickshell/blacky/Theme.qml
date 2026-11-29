@@ -56,6 +56,8 @@ Singleton {
     function corner(r) { return r; }
     // 同心圓角：貼在容器角落的元件，圓角 = 容器圓角 − 內距（反過來：容器 = 角落元件 + 內距）
     function inner(outer, pad) { return Math.max(0, outer - pad); }
+    // bar 在左邊時的寬度（也是它保留的 exclusive zone）；蓋住整個螢幕的選單用它讓開 bar
+    readonly property real barW: Math.ceil(78 * s)
     readonly property real panelR: 48   // 控制中心面板
     readonly property real panelPad: 24
     // 控制中心的方格網（參考 iOS 18 控制中心、Nothing OS 快速設定）：所有尺寸從「一格」與「間距」推出。
