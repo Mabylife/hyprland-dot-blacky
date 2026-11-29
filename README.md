@@ -4,6 +4,10 @@ My Hyprland rice, built around **blacky**, my own Quickshell shell. Black & whit
 
 The previous version (waybar + swaync) lives in [hyprland-dot-b-w](https://github.com/Mabylife/hyprland-dot-b-w).
 
+![showcase1](https://github.com/user-attachments/assets/24bdf44c-2c42-4f18-9d4d-bb4da4817387)
+![showcase2](https://github.com/user-attachments/assets/4c55b962-a9a0-4905-8a2e-210a8e611095)
+
+
 ## What's in here
 
 | Path | What |
