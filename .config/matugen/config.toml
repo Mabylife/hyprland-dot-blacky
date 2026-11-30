@@ -24,6 +24,13 @@ post_hook = 'pkill -SIGUSR1 cava'
 input_path = '~/.config/matugen/templates/midnight-discord.css'
 output_path = '~/.config/vesktop/themes/matugen.css'
 
+# 2026-11-30 Sonora 的主題「Blacky」（在 Sonora 的外觀設定裡選），配色和 blacky 一致：
+# 近黑底、中性強調色。欄位照 Sonora 內建的 OLED Pure 主題。Sonora 會監看主題檔，換桌布當場換色（實測）。
+# 要完全不用專輯取色，Sonora 外觀設定的 Ambient background 和 Blur UI 也要關
+[templates.sonora]
+input_path = '~/.config/matugen/templates/sonora-blacky.json'
+output_path = '~/.config/sonora/themes/blacky.json'
+
 # 2026-11-29 GTK3 的底色寫進自己的主題 Blacky（沿用 WhiteSur 的樣式），Zen 也從這裡讀介面顏色。
 # 原本輸出到 ~/.config/gtk-3.0/colors.css，但沒有任何地方 import 它，等於沒作用
 [templates.gtk3]
