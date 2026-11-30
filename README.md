@@ -12,7 +12,7 @@ The previous version (waybar + swaync) lives in [hyprland-dot-b-w](https://githu
 
 | Path | What |
 |---|---|
-| `.config/hypr` | Hyprland, config written in **Lua** (needs a Hyprland build with Lua config). Scrolling layout (niri-style), gestures, scratchpad, recording, screenshot editing, night light. `system/` holds the two scripts that need sudo for the overview |
+| `.config/hypr` | Hyprland, config written in **Lua** (needs a Hyprland build with Lua config). Scrolling layout (niri-style), gestures, scratchpad, recording, screenshot editing, night light. `system/` holds the scripts that need sudo (overview, and logind: lid close doesn't suspend while on AC, so the laptop stays awake when the KVM is switched to another machine) |
 | `.config/quickshell/blacky` | **blacky**: left vertical bar, tray, Wi-Fi / Bluetooth / audio popouts, calendar, control center, notifications, screen-edge OSD, wallpaper drawer with transitions (wallfx), power menu |
 | `.config/quickshell/overview` | config for [quickshell-overview](https://aur.archlinux.org/packages/quickshell-overview-git) (Super+O) |
 | `.config/matugen` | color templates: Hyprland, hyprlock, blacky, kitty, cava, GTK3 / GTK4, overview, vesktop |
@@ -52,6 +52,7 @@ systemctl --user enable --now elephant
 bash ~/.themes/Blacky/build.sh
 sudo bash ~/.config/hypr/system/qs-overview-aur-link.sh
 sudo bash ~/.config/hypr/system/qs-overview-fullscreen.sh
+sudo bash ~/.config/hypr/system/logind-lid-ac.sh
 ```
 
 Main packages (Arch): `hyprland hyprlock hypridle hyprsunset quickshell-git quickshell-overview-git matugen awww walker elephant kitty cava yazi swappy gpu-screen-recorder grim slurp cliphist brightnessctl pamixer playerctl`, plus WhiteSur GTK / icon themes, Bibata cursor and Maple Mono NF.
