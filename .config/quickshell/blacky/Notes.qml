@@ -27,8 +27,16 @@ Singleton {
             if (sync === "volume_notif" || sync === "brightness_notif") { n.expire(); return; }
             n.tracked = true;
             root.times = Object.assign({}, root.times, { [n.id]: Date.now() });
-            if (!Theme.state.dnd || n.urgency === NotificationUrgency.Critical) root.arrived(n);
+            if (!Theme.state.dnd || root.urgent(n)) root.arrived(n);
         }
+    }
+
+    // DND 時只放行真正緊急的通知。瀏覽器的 Critical 不算：Chromium 在 GNOME／KDE 以外的 server 上，
+    // 會把不自動消失的網頁通知（requireInteraction，Gmail、日曆等）一律標成 Critical，原本因此穿過 DND
+    readonly property var browser: /chrom|zen|firefox|brave|vivaldi/i
+    function urgent(n) {
+        return n.urgency === NotificationUrgency.Critical
+            && !browser.test(n.desktopEntry ?? "") && !browser.test(n.appName ?? "");
     }
 
     function clear() { for (const n of list.slice()) n.dismiss(); }
