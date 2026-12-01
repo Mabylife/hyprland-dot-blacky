@@ -9,7 +9,7 @@ import Quickshell.Services.Pipewire
 import Quickshell.Wayland
 import qs.services
 
-// bar、控制中心、邊緣 OSD 會用到的系統狀態：聲音、亮度、鍵盤配置、錄影、夜燈、飛航、咖啡因。
+// bar、控制中心、邊緣 OSD 會用到的系統狀態：聲音、亮度、鍵盤配置、錄影、夜燈、飛航、Tailscale、咖啡因。
 // 從 glyph 的 Sys.qml 改來：拿掉 Nothing 耳機、VPN、rules.json；錄影和夜燈改用原本 ~/.config/hypr/scripts 的腳本
 Singleton {
     id: root
@@ -91,19 +91,21 @@ Singleton {
     }
     readonly property string layout: kbd.slice(0, 2).toLowerCase()
 
-    // ---- 錄影、夜燈、飛航：快捷鍵也能切，所以每 3 秒看一次實際狀態 ----
+    // ---- 錄影、夜燈、飛航、Tailscale：快捷鍵／指令也能切，所以每 3 秒看一次實際狀態 ----
     property bool rec: false
+    property bool ts: false
     property bool night: false
     property bool air: false
     Process {
         id: poll
         command: ["sh", "-c", "pgrep -f '^gpu-screen-recorder' >/dev/null && echo rec; [ -e \"${XDG_STATE_HOME:-$HOME/.local/state}/nightlight-on\" ] && echo night; "
-                            + "rfkill -rno SOFT | grep -qv '^blocked' || echo air"]
+                            + "rfkill -rno SOFT | grep -qv '^blocked' || echo air; tailscale status >/dev/null 2>&1 && echo ts"]
         stdout: StdioCollector {
             onStreamFinished: {
                 root.rec = text.includes("rec");
                 root.night = text.includes("night");
                 root.air = text.includes("air");
+                root.ts = text.includes("ts");
             }
         }
     }
@@ -113,6 +115,8 @@ Singleton {
     function toggleRec() { sh(`${scripts}/record.sh screen`); rec = !rec; }
     // 和 Super+Alt+N 同一支腳本
     function toggleNight() { sh(`${scripts}/nightlight.sh`); night = !night; }
+    // 不用 sudo：hypr/system/tailscale-setup.sh 把 operator 設成 mabylife
+    function toggleTs() { Quickshell.execDetached(["tailscale", ts ? "down" : "up"]); ts = !ts; }
     function toggleAir() { Quickshell.execDetached(["rfkill", air ? "unblock" : "block", "all"]); air = !air; }
 
     // ---- 藍牙重新打開時，把關之前連著的裝置接回來（BlueZ 自己不會） ----

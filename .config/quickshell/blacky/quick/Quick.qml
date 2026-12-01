@@ -179,7 +179,8 @@ PanelWindow {
                         Tile { icon: on ? "\u{F036C}" : "\u{F036D}"; name: "mic"; on: Sys.micOn; onClicked: Sys.toggleMic() }
                         Tile { icon: "\u{F044A}"; name: "record"; on: Sys.rec; onClicked: { root.close(); Sys.toggleRec(); } }
                         Tile { icon: Sys.muted ? "\u{F075F}" : "\u{F057E}"; name: "sound"; on: !Sys.muted; onClicked: Sys.toggleMute() }
-                        Tile { icon: "\u{F0100}"; name: "screenshot"; onClicked: { root.close(); Sys.sh("sleep 0.4; grim -g \"$(slurp)\" - | swappy -f -"); } }
+                        // 原本是 screenshot（截圖用 Super+Shift+S 就好），換成 Tailscale
+                        Tile { icon: "\u{F0582}"; name: "tailscale"; on: Sys.ts; onClicked: Sys.toggleTs() }
                     }
                     } // toggles
 
