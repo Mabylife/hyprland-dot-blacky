@@ -127,12 +127,18 @@ Singleton {
     Timer { id: btResumeT; interval: 1500; onTriggered: { for (const d of Bluetooth.devices.values) if (root.btResume.includes(d.address) && !d.connected) d.connect(); } }
 
     // ---- 咖啡因：不進入閒置（hypridle 不會變暗、上鎖）。抑制器需要一個看不見的視窗 ----
+    // 視窗必須真的有 map 上去抑制才會生效：
+    //   - 0x0 的 layer surface 不會被 map，所以給 1x1（mask 是空的，不擋滑鼠）
+    //   - 不指定 screen 會落在 eDP-1，筆電合蓋被停用時視窗就沒了；明確綁在目前開著的第一個螢幕
     property bool caffeine: false
     IdleInhibitor {
         enabled: root.caffeine
         window: PanelWindow {
-            implicitWidth: 0
-            implicitHeight: 0
+            screen: Quickshell.screens[0] ?? null
+            anchors.top: true
+            anchors.left: true
+            implicitWidth: 1
+            implicitHeight: 1
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.namespace: "blacky-caffeine"

@@ -18,8 +18,13 @@ hyprpicker -r -z &
 freeze=$!
 sleep 0.1
 
-region=$(slurp -f '%wx%h+%x+%y') || exit 0   # Esc 取消
+sel=$(slurp -f '%w %h %x %y') || exit 0   # Esc 取消
 kill $freeze 2>/dev/null; freeze=
+# slurp 給的是全域座標，grim 的整張圖則從「所有開著的螢幕」的左上角開始。
+# 筆電停用、只剩外接（位置 1920x0）時兩者差 1920，不扣掉會裁到圖外面變成 1x1
+read -r w h x y <<< "$sel"
+read -r ox oy <<< "$(hyprctl monitors -j | jq -r '"\(min_by(.x).x) \(min_by(.y).y)"')"
+region="${w}x${h}+$((x - ox))+$((y - oy))"
 
 if [[ $mode == edit ]]; then
   magick "$tmp" -crop "$region" +repage png:- | swappy -f -

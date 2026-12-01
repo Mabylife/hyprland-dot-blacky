@@ -74,5 +74,6 @@ ShellRoot {
         function toggleBar(): void { shell.barShown = !shell.barShown; }
         function toggleWallpaper(): void { wallpaper.toggle(); }
         function togglePower(): void { power.toggle(); }
+        function toggleCaffeine(): bool { Sys.caffeine = !Sys.caffeine; return Sys.caffeine; }
     }
 }
