@@ -1,0 +1,17 @@
+/*
+ * matugen → ~/.local/share/monkeytype-blacky/theme.css（Chromium 擴充功能讀這個檔，Monkeytype 即時換色）
+ * 和 blacky 一致：近黑底、中性強調色（這套 rice 是黑白的，不用 primary）。
+ * 只蓋 Monkeytype 的 10 個基本顏色變數，其他（--color-bg 等）都是引用這些
+ */
+:root {
+  --bg-color: {{colors.surface_container_lowest.default.hex}} !important;
+  --main-color: {{colors.on_surface.default.hex}} !important;           /* 計時、選中的模式 */
+  --caret-color: {{colors.on_surface.default.hex}} !important;
+  --sub-color: {{colors.outline.default.hex}} !important;               /* 還沒打的字、次要介面 */
+  --sub-alt-color: {{colors.surface_container.default.hex}} !important; /* 按鍵提示等的底 */
+  --text-color: {{colors.on_surface.default.hex}} !important;           /* 打對的字 */
+  --error-color: {{colors.error.default.hex}} !important;
+  --error-extra-color: {{colors.error_container.default.hex}} !important; /* 多打的字 */
+  --colorful-error-color: {{colors.error.default.hex}} !important;
+  --colorful-error-extra-color: {{colors.error_container.default.hex}} !important;
+}

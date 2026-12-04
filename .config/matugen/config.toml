@@ -31,6 +31,13 @@ output_path = '~/.config/vesktop/themes/matugen.css'
 input_path = '~/.config/matugen/templates/sonora-blacky.json'
 output_path = '~/.config/sonora/themes/blacky.json'
 
+# 2026-12-05 Monkeytype（Chromium app）：Chromium 不吃使用者樣式表，改由自製擴充功能
+# ~/.local/share/monkeytype-blacky 每 2 秒讀這個檔，開著的時候換桌布也會當場換色。
+# 擴充功能要在 chrome://extensions 用「載入未封裝項目」載入一次
+[templates.monkeytype]
+input_path = '~/.config/matugen/templates/monkeytype.css'
+output_path = '~/.local/share/monkeytype-blacky/theme.css'
+
 # 2026-11-29 GTK3 的底色寫進自己的主題 Blacky（沿用 WhiteSur 的樣式），Zen 也從這裡讀介面顏色。
 # 原本輸出到 ~/.config/gtk-3.0/colors.css，但沒有任何地方 import 它，等於沒作用
 [templates.gtk3]

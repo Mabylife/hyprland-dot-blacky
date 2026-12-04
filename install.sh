@@ -33,7 +33,7 @@ LINKS=(
 	.local/bin/bak
 	.local/bin/gtk-reload
 	.local/bin/figma
-	.local/bin/monkeytype
+	.local/share/monkeytype-blacky
 	.zprofile
 )
 

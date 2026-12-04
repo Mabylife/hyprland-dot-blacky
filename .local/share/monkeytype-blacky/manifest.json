@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Monkeytype × blacky",
+  "version": "1.0",
+  "description": "Monkeytype 即時跟著 matugen 換色（theme.css 由 matugen 產生）",
+  "content_scripts": [
+    {
+      "matches": ["https://monkeytype.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["theme.css"],
+      "matches": ["https://monkeytype.com/*"]
+    }
+  ]
+}
