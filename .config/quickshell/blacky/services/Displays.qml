@@ -21,10 +21,11 @@ Singleton {
     function owner(n) { return n <= 4 ? ext : "eDP-1"; }
     readonly property bool dual: Quickshell.screens.length > 1
     property bool connected: false    // ext 接頭上有螢幕（hyprctl monitors all，包含被停用的）
+    property string desc: ""          // 它的 EDID 描述：monitors.lua 依型號挑模式（宿舍 PA249CGV、家裡 XG32VC）
     property bool known: false        // 查過一次了
     readonly property bool extOn: connected
     readonly property bool edpOn: !Ddc.lidClosed || !extOn
-    readonly property string state: `eDP-1 ${edpOn ? 1 : 0}\n${ext} ${extOn ? 1 : 0}\n`
+    readonly property string state: `eDP-1 ${edpOn ? 1 : 0}\n${ext} ${extOn ? 1 : 0} ${desc}\n`
 
     property string applied: ""
     function apply() {
@@ -48,6 +49,7 @@ Singleton {
                 try {
                     const m = JSON.parse(text).find(o => o.name === root.ext);
                     root.connected = !!m;
+                    if (m) root.desc = m.description;
                     root.known = true;
                     root.apply();
                 } catch (e) {}

@@ -19,6 +19,7 @@ Singleton {
     property int max: 0
     property real value: 0            // 0…1
     property string conn: ""          // DRM 接頭，例如 HDMI-A-1
+    property string model: ""         // ddcutil 的 Monitor 欄，例如 AUS:ASUS XG32VC:（Sys 用它分開記每台的亮度）
     property int input: -1            // VCP 60：目前的輸入來源
     property bool on: false           // VCP D6：電源模式 0x01 = On
     readonly property bool present: !!bus && max > 0
@@ -63,6 +64,8 @@ Singleton {
                 const m = text.match(/^Display \d+\s*\n\s*I2C bus:\s*\/dev\/i2c-(\d+)\s*\n\s*DRM connector:\s*card\d+-(\S+)/m);
                 root.bus = m ? m[1] : "";
                 root.conn = m ? m[2] : "";
+                const b = m ? text.slice(m.index).split(/\n\s*\n/)[0] : "";
+                root.model = (b.match(/^\s*Monitor:\s*(.+)$/m) || [, ""])[1].trim();
                 if (root.bus) root.read();
                 else { root.max = 0; root.on = false; }
             }

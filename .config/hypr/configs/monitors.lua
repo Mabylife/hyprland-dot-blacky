@@ -1,6 +1,7 @@
 -- 2026-11-30 雙螢幕（原本是 HDMI mirror eDP，筆電永遠開著當唯一的真螢幕）。
--- 擺法：筆電在左、外接在右，上緣對齊；兩個都是 1920x1080@120、scale 1。
--- 筆電刻意不用原生 2880x1620：兩邊解析度、縮放一樣，視窗跨螢幕時大小不變。
+-- 擺法：筆電在左、外接在右，上緣對齊，都是 scale 1。
+-- 筆電刻意不用原生 2880x1620：和宿舍的外接（1920x1080）解析度、縮放一樣，視窗跨螢幕時大小不變。
+-- 外接依 EDID 型號挑規格（extModels）：宿舍 PA249CGV、家裡 ROG XG32VC，都接 HDMI-A-1；沒列到的（外出接的）用 preferred
 --
 -- 哪個螢幕開著由 blacky 決定（services/Displays.qml）：
 --   外接：有接就開，KVM 切到 Windows 時也不停用（停用的話切回來時沒有訊號，螢幕會退回原本的來源）
@@ -20,11 +21,19 @@ local spec = {
 	},
 	["HDMI-A-1"] = {
 		output = "HDMI-A-1",
-		mode = "1920x1080@120",
+		mode = "preferred",
 		position = "1920x0",
 		scale = 1,
 		vrr = 0,
 	},
+}
+
+-- 外接的型號 → 模式（比對 EDID 描述裡的字串；描述由 blacky 寫進狀態檔）
+local extModels = {
+	{ match = "PA249CGV", mode = "1920x1080@120" }, -- 宿舍（內建 KVM）
+	-- 家裡。面板是 2560x1440@170，但這台 Vivobook 的 HDMI 只給到約 300MHz（kernel 最高提供 1080p120／1440p60，
+	-- EDID 裡 1440p144 的 592MHz 被濾掉；USB-C 不能輸出影像，沒有別的接頭）。選 120Hz 而不是原生 1440p60
+	{ match = "XG32VC", mode = "1920x1080@120" },
 }
 
 -- Default Fallback
@@ -37,26 +46,27 @@ hl.monitor({
 
 local stateFile = (os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/blacky-monitors"
 
--- 狀態檔一行一個：「eDP-1 0」＝停用。沒寫到的螢幕＝開
+-- 狀態檔一行一個：「名稱 0/1 [EDID 描述]」，0＝停用。沒寫到的螢幕＝開
 local function readState()
-	local off = {}
+	local off, desc = {}, {}
 	local f = io.open(stateFile)
 	if f then
 		for line in f:lines() do
-			local name, on = line:match("^(%S+)%s+(%d)$")
+			local name, on, d = line:match("^(%S+)%s+(%d)%s*(.*)$")
 			if name then
 				off[name] = on == "0"
+				desc[name] = d
 			end
 		end
 		f:close()
 	end
-	return off
+	return off, desc
 end
 
 -- 全域：blacky 用 hyprctl eval "monitors_apply()" 呼叫。每次都送完整規格——只送 disabled 的話，
 -- 重新開啟時會用預設的 preferred（筆電會變回 2880x1620）
 function monitors_apply()
-	local off = readState()
+	local off, desc = readState()
 	-- 兩個都停用＝沒有螢幕，不可能是想要的
 	if off["eDP-1"] and off["HDMI-A-1"] then
 		off["eDP-1"] = false
@@ -67,6 +77,11 @@ function monitors_apply()
 			m[k] = v
 		end
 		m.disabled = off[name] or false
+		for _, e in ipairs(name == "HDMI-A-1" and extModels or {}) do
+			if (desc[name] or ""):find(e.match, 1, true) then
+				m.mode = e.mode
+			end
+		end
 		hl.monitor(m)
 	end
 end

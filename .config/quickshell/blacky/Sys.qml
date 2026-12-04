@@ -49,7 +49,7 @@ Singleton {
     // 雙螢幕的開關由 Displays 依合蓋＋DDC 決定；在這裡引用，讓它跟著 Sys 一起建立（bar 藏起來時也照常運作）
     readonly property bool dual: Displays.dual
 
-    // 記住亮度（Theme.state.briLaptop／briMonitor）。
+    // 記住亮度（Theme.state.briLaptop／briMonitors）。
     // 筆電：開蓋時才記，而且不記 0 和剛好 10（hypridle 調暗的 `brightnessctl -s set 10`）。
     // 0 不記：合蓋也是設 0；而且開蓋時還原成全黑沒有意義，手動拉到 0 再開關蓋子會回到之前記的亮度
     // 等 1 秒再記：拖曳、按鍵連按時不要每一步都寫檔
@@ -66,14 +66,20 @@ Singleton {
         function onValueChanged() { saveLaptop.restart(); }
     }
     // 外接：顯示中時看到的值都記（包含螢幕自己的按鈕改的）；從不顯示變成顯示（KVM 切回來、螢幕開機）時還原。
-    // 讀值時 value 比 active 先更新，所以切回來那一刻讀到的值（可能是另一台改的）不會被記下來
+    // 每台螢幕各記各的（Ddc.model）。讀值時 value 比 active 先更新，所以切回來那一刻讀到的值（可能是另一台改的）不會被記下來
+    function saveMonitor(v) {
+        if (!Ddc.model) return;
+        const m = Object.assign({}, Theme.state.briMonitors);
+        m[Ddc.model] = v;
+        Theme.state.briMonitors = m; // 換一個新物件，JsonAdapter 才會寫檔
+    }
     Connections {
         target: Ddc
-        function onValueChanged() { if (Ddc.active) Theme.state.briMonitor = Ddc.value; }
+        function onValueChanged() { if (Ddc.active) root.saveMonitor(Ddc.value); }
         function onActiveChanged() {
-            if (!Ddc.active) return;
-            const s = Theme.state.briMonitor;
-            if (s < 0) Theme.state.briMonitor = Ddc.value;
+            if (!Ddc.active || !Ddc.model) return;
+            const s = Theme.state.briMonitors[Ddc.model];
+            if (s === undefined) root.saveMonitor(Ddc.value);
             else if (Math.abs(s - Ddc.value) > 1e-3) Ddc.set(s);
         }
     }
