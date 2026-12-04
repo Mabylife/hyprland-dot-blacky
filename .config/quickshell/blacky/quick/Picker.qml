@@ -22,6 +22,9 @@ Rectangle {
     readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
     readonly property var bt: Bluetooth.defaultAdapter
     readonly property bool on: isWifi ? Networking.wifiEnabled : bt?.enabled ?? false
+    // 有線：插著網路線時排在 Wi-Fi 清單最上面（Wi-Fi 關著也列）。bar 的選單有自己的 Ethernet 標題列，所以關掉
+    property bool showWired: true
+    readonly property var wired: Networking.devices.values.find(d => d.type === DeviceType.Wired && (d.connected || d.hasLink)) ?? null
     // 需要登入頁的網路：點已連線的那一列會重新打開登入頁
     readonly property bool portal: Networking.connectivity === NetworkConnectivity.Portal
 
@@ -171,6 +174,61 @@ Rectangle {
                 }
             }
 
+            // 有線那一列：長得和網路列一樣；點了連線／中斷（同 Wi-Fi 列的行為）
+            Rectangle {
+                id: wr
+                readonly property var d: root.wired
+                readonly property bool on: d?.connected ?? false
+                readonly property bool busy: d?.state === ConnectionState.Connecting || d?.state === ConnectionState.Disconnecting
+                visible: root.showWired && root.isWifi && !!d && !root.ask && !root.confirm
+                width: list.width
+                height: 56
+                radius: root.rowR
+                color: wHov.hovered ? Theme.s3 : Theme.clear(Theme.s3)
+                Rectangle {
+                    id: wIc
+                    x: 6
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 44
+                    height: 44
+                    radius: root.iconR
+                    color: wr.on ? Theme.fg : Theme.s3
+                    Icon {
+                        anchors.centerIn: parent
+                        text: "\u{F0200}"
+                        font.pixelSize: 22 // 實心方塊比其他開放形狀的圖示看起來小，放大約 1.15 倍
+                        color: wr.on ? Theme.ink : Theme.fg
+                        SequentialAnimation on opacity {
+                            running: wr.busy
+                            loops: Animation.Infinite
+                            onRunningChanged: if (!running) parent.opacity = 1
+                            NumberAnimation { to: 0.25; duration: 450 }
+                            NumberAnimation { to: 1; duration: 450 }
+                        }
+                    }
+                }
+                Column {
+                    anchors { left: wIc.right; leftMargin: 14; right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                    Text { text: "Ethernet"; font { family: Theme.ui; pixelSize: 15; weight: Font.DemiBold } color: Theme.fg }
+                    Caption {
+                        px: 10
+                        // linkSpeed 是 Mbps；USB 網卡常常回報 0，那就不寫
+                        readonly property int mbps: wr.d?.linkSpeed ?? 0
+                        visible: text !== ""
+                        text: wr.busy ? "connecting" : !wr.on ? "not connected"
+                            : mbps >= 1000 ? `${mbps / 1000} Gbps` : mbps > 0 ? `${mbps} Mbps` : ""
+                    }
+                }
+                HoverHandler { id: wHov; cursorShape: Qt.PointingHandCursor }
+                TapHandler {
+                    onTapped: {
+                        root.touched();
+                        const n = wr.d?.network;
+                        if (n) { if (n.connected) n.disconnect(); else n.connect(); }
+                    }
+                }
+            }
+
             Repeater {
                 model: root.rows
                 Rectangle {
@@ -209,7 +267,7 @@ Rectangle {
                     }
                     // 「⋯」更多：滑過已存的網路／已配對的裝置才出現，點了才進到「忘記」確認（不直接刪）。
                     // 和左邊圖示同尺寸、同圓角
-                    readonly property bool forgettable: (row.o.known || row.o.paired) && !row.busy
+                    readonly property bool forgettable: !!(row.o.known || row.o.paired) && !row.busy // Wi-Fi 沒有 paired，不轉 bool 會是 undefined
                     Rectangle {
                         id: fg
                         visible: row.forgettable && hov.hovered && !root.confirm

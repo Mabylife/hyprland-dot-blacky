@@ -52,6 +52,7 @@ PanelWindow {
 
     readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
     readonly property var net: wifi?.networks.values.find(n => n.connected) ?? null
+    readonly property bool wired: Networking.devices.values.some(d => d.type === DeviceType.Wired && d.connected)
     readonly property var bt: Bluetooth.defaultAdapter
     readonly property var btDev: Bluetooth.devices.values.find(d => d.connected) ?? null
     SystemClock { id: clock; precision: SystemClock.Minutes }
@@ -129,7 +130,9 @@ PanelWindow {
                                 on: Networking.wifiEnabled
                                 icon: on ? "\u{F05A9}" : "\u{F05AA}"
                                 name: "Wi-Fi"
-                                sub: !on ? "" : (Networking.connectivity === NetworkConnectivity.Portal ? "sign in · " : "") + (root.net?.name ?? "not connected") // 開關狀態看膠囊本身，不寫 off
+                                // 開關狀態看膠囊本身，不寫 off。有線連著時只寫 ethernet（膠囊太窄放不下兩個，Wi-Fi 連著誰展開清單看得到）
+                                sub: root.wired ? "ethernet"
+                                    : !on ? "" : (Networking.connectivity === NetworkConnectivity.Portal ? "sign in · " : "") + (root.net?.name ?? "not connected")
                                 picked: root.pick === "wifi"
                                 onClicked: Networking.wifiEnabled = !Networking.wifiEnabled
                                 onMenu: root.pick = picked ? "" : "wifi"

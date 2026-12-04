@@ -52,6 +52,8 @@ PanelWindow {
     readonly property var top: ToplevelManager.activeToplevel
     readonly property var bat: UPower.displayDevice
     readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
+    // 有線（USB 網卡）連著時，NetworkManager 會優先走它，圖示也就改顯示有線
+    readonly property bool wired: Networking.devices.values.some(d => d.type === DeviceType.Wired && d.connected)
 
     // Hyprland 0.56 起是 Lua 設定：dispatch 接受 Lua 運算式
     function go(ws) {
@@ -373,58 +375,70 @@ PanelWindow {
             px: 10
         }
     }
-    // Wi-Fi 圖示：兩段弧＋一點，端點圓頭（和電池一致）；關閉時加一條斜線
+    // 網路圖示：有線連著時是網路線圖示；否則是 Wi-Fi（兩段弧＋一點，端點圓頭，和電池一致；關閉時加一條斜線）
+    // 懸浮選單兩種情況都是同一個（上面有線、下面 Wi-Fi）
     Component {
         id: wifiC
-        Shape {
-            id: wf
+        Item {
             width: 20
             height: 18
-            preferredRendererType: Shape.CurveRenderer
-            readonly property color ink: root.wifi?.connected ? Theme.fg : Theme.grey
-            ShapePath {
-                strokeColor: wf.ink
-                strokeWidth: 2.2
-                capStyle: ShapePath.RoundCap
-                fillColor: "transparent"
-                PathAngleArc {
-                    centerX: 10
-                    centerY: 15
-                    radiusX: 5.5
-                    radiusY: 5.5
-                    startAngle: 220
-                    sweepAngle: 100
-                }
-                PathAngleArc {
-                    centerX: 10
-                    centerY: 15
-                    radiusX: 10.5
-                    radiusY: 10.5
-                    startAngle: 220
-                    sweepAngle: 100
-                }
+            Icon {
+                anchors.centerIn: parent
+                visible: root.wired
+                text: "\u{F0200}"
+                font.pixelSize: 22 // 實心方塊比其他開放形狀的圖示看起來小，放大約 1.15 倍
             }
-            ShapePath {
-                strokeColor: Networking.wifiEnabled ? "transparent" : wf.ink
-                strokeWidth: 2.2
-                capStyle: ShapePath.RoundCap
-                startX: 3
-                startY: 2
-                PathLine {
-                    x: 17
-                    y: 17
+            Shape {
+                id: wf
+                visible: !root.wired
+                width: 20
+                height: 18
+                preferredRendererType: Shape.CurveRenderer
+                readonly property color ink: root.wifi?.connected ? Theme.fg : Theme.grey
+                ShapePath {
+                    strokeColor: wf.ink
+                    strokeWidth: 2.2
+                    capStyle: ShapePath.RoundCap
+                    fillColor: "transparent"
+                    PathAngleArc {
+                        centerX: 10
+                        centerY: 15
+                        radiusX: 5.5
+                        radiusY: 5.5
+                        startAngle: 220
+                        sweepAngle: 100
+                    }
+                    PathAngleArc {
+                        centerX: 10
+                        centerY: 15
+                        radiusX: 10.5
+                        radiusY: 10.5
+                        startAngle: 220
+                        sweepAngle: 100
+                    }
                 }
-            }
-            ShapePath {
-                strokeWidth: -1
-                fillColor: wf.ink
-                PathAngleArc {
-                    centerX: 10
-                    centerY: 15
-                    radiusX: 1.9
-                    radiusY: 1.9
-                    startAngle: 0
-                    sweepAngle: 360
+                ShapePath {
+                    strokeColor: Networking.wifiEnabled ? "transparent" : wf.ink
+                    strokeWidth: 2.2
+                    capStyle: ShapePath.RoundCap
+                    startX: 3
+                    startY: 2
+                    PathLine {
+                        x: 17
+                        y: 17
+                    }
+                }
+                ShapePath {
+                    strokeWidth: -1
+                    fillColor: wf.ink
+                    PathAngleArc {
+                        centerX: 10
+                        centerY: 15
+                        radiusX: 1.9
+                        radiusY: 1.9
+                        startAngle: 0
+                        sweepAngle: 360
+                    }
                 }
             }
         }

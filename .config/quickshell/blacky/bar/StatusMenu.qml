@@ -22,6 +22,8 @@ Popout {
     readonly property bool isWifi: kind === "wifi"
     readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
     readonly property var net: wifi?.networks.values.find(n => n.connected) ?? null
+    // 有線：只在插著網路線（或已連線）時出現在 Wi-Fi 上面
+    readonly property var wired: Networking.devices.values.find(d => d.type === DeviceType.Wired && (d.connected || d.hasLink)) ?? null
     readonly property var bt: Bluetooth.defaultAdapter
     readonly property var btDevs: Bluetooth.devices.values.filter(d => d.connected)
     readonly property bool on: isWifi ? Networking.wifiEnabled : bt?.enabled ?? false
@@ -42,6 +44,55 @@ Popout {
             y: Theme.popPad
             width: parent.width - 2 * Theme.popPad
             spacing: 14
+
+            // 有線：和下面 Wi-Fi 標題列同一套排法；開關＝連線／中斷這張網卡（中斷後 NM 不會自己重連，要再打開）
+            Item {
+                visible: root.isWifi && !!root.wired
+                width: parent.width
+                height: 44
+                readonly property bool up: root.wired?.connected ?? false
+                Rectangle {
+                    id: eBadge
+                    width: 44; height: 44; radius: 22
+                    color: parent.up ? Theme.fg : Theme.s2
+                    Behavior on color { ColorAnimation { duration: Theme.t } }
+                    Icon {
+                        anchors.centerIn: parent
+                        text: "\u{F0200}"
+                        font.pixelSize: 23 // 實心方塊比其他開放形狀的圖示看起來小，放大約 1.15 倍
+                        color: parent.parent.up ? Theme.ink : Theme.fg
+                    }
+                }
+                Column {
+                    anchors { left: eBadge.right; leftMargin: 14; right: eSw.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                    spacing: 2
+                    Text {
+                        text: "Ethernet"
+                        font { family: Theme.ui; pixelSize: 16; weight: Font.Bold }
+                        color: Theme.fg
+                    }
+                    Text {
+                        width: parent.width
+                        elide: Text.ElideRight
+                        // linkSpeed 是 Mbps；USB 網卡常常回報 0，那就不寫
+                        readonly property int mbps: root.wired?.linkSpeed ?? 0
+                        text: !parent.parent.up ? "not connected"
+                            : "connected" + (mbps >= 1000 ? ` · ${mbps / 1000} Gbps` : mbps > 0 ? ` · ${mbps} Mbps` : "")
+                        font { family: Theme.ui; pixelSize: 12 }
+                        color: Theme.grey
+                    }
+                }
+                Switch {
+                    id: eSw
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    on: parent.up
+                    onToggled: {
+                        root.touched();
+                        const n = root.wired?.network;
+                        if (n) { if (n.connected) n.disconnect(); else n.connect(); }
+                    }
+                }
+            }
 
             // 標題列：圖示、名稱、目前連著誰；右邊開關（Caelestia 的 Enabled toggle）
             Item {
@@ -116,6 +167,7 @@ Popout {
                 id: picker
                 width: parent.width
                 autoDiscover: false
+                showWired: false // 上面已有 Ethernet 標題列
                 kind: root.visible ? root.kind : ""
                 max: 430
                 visible: root.on
