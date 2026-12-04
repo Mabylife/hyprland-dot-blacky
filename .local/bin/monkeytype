@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Monkeytype（PWA）：系統 Chromium 以 app 視窗開 monkeytype.com，每次開都套用當下的 matugen 配色（2026-12-05）
+
+Chromium 不吃使用者樣式表，所以改用 Monkeytype 自己的「?customTheme=」網址參數：
+它把 10 個顏色寫進 Monkeytype 的設定並打開 custom theme（開啟時會跳一次「Custom theme applied」）。
+有登入的話，帳號裡的 custom theme 顏色也會跟著被改掉。
+只在開啟時套用；開著的時候換桌布不會變，重開就好。
+
+顏色和 blacky 一致：近黑底、中性強調色（這套 rice 是黑白的，不用 primary）。
+用法：monkeytype
+"""
+import base64
+import json
+import os
+import urllib.parse
+
+COLORS = os.path.expanduser("~/.config/quickshell/blacky/colors.json")  # matugen 產生，永遠是當下配色
+# Monkeytype 的顏色順序（見它預設設定的 customThemeColors）
+ROLES = [
+    "surface_container_lowest",  # bg
+    "on_surface",                # main：計時、選中的模式
+    "on_surface",                # caret
+    "outline",                   # sub：還沒打的字、次要介面
+    "surface_container",         # sub-alt：按鍵提示等的底
+    "on_surface",                # text：打對的字
+    "error",                     # error
+    "error_container",           # error-extra：多打的字
+    "error",                     # colorful-error
+    "error_container",           # colorful-error-extra
+]
+
+url = "https://monkeytype.com"
+try:
+    with open(COLORS) as f:
+        c = json.load(f)
+    theme = base64.b64encode(json.dumps([c[r] for r in ROLES]).encode()).decode()
+    # base64 裡的 + 在網址會被當成空白，要編碼
+    url += "/?customTheme=" + urllib.parse.quote(theme, safe="")
+except (OSError, ValueError, KeyError):
+    pass  # 讀不到配色就照原本的主題開
+
+# 和原本 .desktop 一樣用預設的 Chromium profile（Monkeytype 的設定、登入存在這裡）
+os.execvp("chromium", ["chromium", f"--app={url}", "--ozone-platform=wayland",
+                       "--enable-features=UseOzonePlatformIcon=web-browser"])
