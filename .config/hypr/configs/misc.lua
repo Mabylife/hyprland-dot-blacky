@@ -47,5 +47,6 @@ hl.env("HYPRCURSOR_THEME", "Bibata-Modern-Ice")
 hl.env("HYPRCURSOR_SIZE", "24")
 hl.env("XCURSOR_THEME", "Bibata-Modern-Ice")
 hl.env("XCURSOR_SIZE", "24")
-hl.env("ELECTRON_OZONE_PLATFORM_HINT", "wayland")
+-- Electron 應用的 Wayland 由 ~/.config/electron-flags.conf 控制（wrapper 讀的 flags 檔）。
+-- 之前這裡設的 ELECTRON_OZONE_PLATFORM_HINT 在 electron binary 不存在、完全無效，2026-12-12 移除。
 hl.env("MOZ_ENABLE_WAYLAND", 1)
