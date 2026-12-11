@@ -19,6 +19,7 @@ The previous version (waybar + swaync) lives in [hyprland-dot-b-w](https://githu
 | `.themes/Blacky` | GTK3 theme: WhiteSur-Dark-grey with matugen colors. Run `build.sh` once to extract WhiteSur's styles |
 | `.config/kitty`, `cava`, `walker`, `yazi`, `swappy` | the rest of the desktop |
 | `.config/systemd/user/elephant.service` | backend for the Walker launcher |
+| `.config/electron-flags.conf`, `.config/chromium-flags.conf` | run Electron / Chromium apps on native Wayland (the electron wrapper and chromium read these flag files) |
 | `.local/bin` | `gtk-reload` (re-read GTK colors without restarting apps), `bak` (central config backups), `figma` (Figma as a Chromium app window) |
 | `.zprofile` | no display manager: tty1 login starts Hyprland |
 

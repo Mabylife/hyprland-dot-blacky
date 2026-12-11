@@ -29,6 +29,8 @@ LINKS=(
 	.config/gtk-3.0/settings.ini
 	.config/gtk-4.0/settings.ini
 	.config/systemd/user/elephant.service
+	.config/electron-flags.conf
+	.config/chromium-flags.conf
 	.themes/Blacky
 	.local/bin/bak
 	.local/bin/gtk-reload
