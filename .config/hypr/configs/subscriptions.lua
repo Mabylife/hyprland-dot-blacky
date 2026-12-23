@@ -32,7 +32,7 @@ hl.on("hyprland.start", function()
 	}
 
 	local hypr = {
-		"hypridle",
+		-- "hypridle",
 		"systemctl --user start plasma-polkit-agent.service",
 	}
 
